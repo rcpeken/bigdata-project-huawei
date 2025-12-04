@@ -85,12 +85,56 @@ def upload_to_minio():
         return
     
     # 2. Bucket var mı kontrol et, yoksa oluştur
+    try:
+        if not client.bucket_exists(MINIO_BUCKET):
+            print(f"📦 bucket oluşturuluyor...")
+            client.make_bucket(MINIO_BUCKET)
+            print(f"✅ {MINIO_BUCKET} adlı bucket oluşturuldu!")
+        else:
+            print(f"📦 {MINIO_BUCKET} adlı bucket zaten mevcut")
+    except S3Error as e:
+            print(f"❌ Bucket oluşturma hatası: {e}")
+            return
 
     # 3. Yüklenecek log dosyalarını bulun
-    
+    logs_dir = Path(LOGS_DIR)
+    log_files = list(logs_dir.glob("*.json"))
+
+    if not log_files:
+        print("❌ .json log dosyası bulunamadı! Lütfen log üretici scripti çalıştırınız!")
+        return
+
+    print("Yükleme başlatılıyor...")
+
     # 4. Her dosyayı MinIO'ya yükleyin
-    
+    upload_count = 0
+    for log_file in tqdm(log_files, desc="Dosyalar MinIO'ya yükleniyor", unit="dosya"):
+        try:
+            obj_name = log_file.name
+            client.fput_object(MINIO_BUCKET, obj_name, str(log_file))
+            upload_count +=1
+        except S3Error as e:
+            print(f"❌ Yükleme Hatası: '{obj_name}' yüklenemedi: {e}")
+
+    print(f"✅ Yükleme tamamlandı!")
+
     # 5. Yükleme sonucunu doğrulayın ve rapor edin
+    try:
+        objects = client.list_objects(MINIO_BUCKET)
+        print("\n📁 MinIO'ya yüklenen dosyalar:")
+        for obj in objects:
+            print(f" - {obj.object_name}")
+    except S3Error as e:
+        print(f"⚠️ MinIO hatası: {e}")
+    except Exception as e:
+        print(f"⚠️ MinIO'ya yüklenen dosyalar listelenemedi: {e}")
+
+    print("\n" + "="*70)
+    print(f"📌 MinIO'ya yüklenmesi gereken toplam dosya sayısı : {len(log_files)}")
+    print(f"📌 Başarıyla yüklenen dosya sayısı : {upload_count}")
+    print(f"📁 {upload_count}/{len(log_files)} dosya yüklenmiştir.")
+    print(f"📌 Yüklenen dosyaların bulunduğu bucket : {MINIO_BUCKET}")
+    print("\n" + "="*70)
 
     pass
 

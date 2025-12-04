@@ -76,12 +76,53 @@ def upload_to_hdfs():
         return
     
     # 2. HDFS'de hedef dizini oluşturun
+    try:
+        if not client.status(HDFS_PATH, strict=False): 
+            client.makedirs(HDFS_PATH)
+            print("📂 Hedef dizin oluşturuldu.")
+        else:
+            print("📂 Hedef dizin zaten bulunuyor.")
+    except Exception as e:
+        print(f"❌ Hedef dizin oluşturulurken bir hata oluştu: {e}")
+        return
+
 
     # 3. Yüklenecek log dosyalarını bulun
-    
+    logs_dir = Path(LOGS_DIR)
+    log_files = list(logs_dir.glob("*.json"))
+
+    if not log_files:
+        print("❌ .json log dosyası bulunamadı! Lütfen önce log üretici scripti çalıştırınız!")
+        return
+    print("Yükleme başlatılıyor...")
+
     # 4. Her dosyayı HDFS'ye yükleyin
-    
+    upload_count = 0
+    for log_file in tqdm(log_files, desc="Dosyalar HDFS'e yükleniyor", unit="dosya"):
+        try:
+            hdfs_file_path = f"{HDFS_PATH}/{log_file.name}"
+            with log_file.open("rb") as f:
+                client.write(hdfs_file_path, data=f, overwrite=True)
+            upload_count +=1
+        except Exception as e:
+            print(f"\n⚠️ ({log_file.name}) dosyası yüklenemedi: {e}")
+
+    print(f"✅ Yükleme tamamlandı!")
+
     # 5. Yükleme sonucunu doğrulayın ve rapor edin
+    try:
+        hdfs_uploaded_files = client.list(HDFS_PATH)
+        print("\n📁 HDFS'e yüklenen dosyalar:", hdfs_uploaded_files)
+    except Exception as e:
+        print(f"⚠️ HDFS'e yüklenen dosyalar listelenemedi: {e}")
+
+    print("\n" + "="*70)
+    print(f"📌 HDFS'e yüklenmesi gereken toplam dosya sayısı : {len(log_files)}")
+    print(f"📌 Başarıyla yüklenen dosya sayısı : {upload_count}")
+    print(f"📁 {upload_count}/{len(log_files)} dosya yüklenmiştir.")
+    print(f"📌 Yüklenen dosyaların bulunduğu dizin : {HDFS_PATH}")
+    print("\n" + "="*70)
+
 
     pass
 
