@@ -26,45 +26,257 @@ Bu dosya, ödevinizin raporunu oluşturmanız için bir şablondur. Aşağıdaki
 
 ## 2. Spark Analiz Sonuçları
 
-Aşağıdaki analizleri tablo veya grafiklerle özetleyin:
 
-- Endpoint bazında ortalama yanıt süresi
-- 95\. yüzdelik yanıt süresi
-- Servis bazında hata oranları
-- Bölgeye göre istek dağılımı
-- En çok istek yapan kullanıcılar ve IP'ler
 
-**Örnek Tablo:**
+Endpoint Bazında Yanıt Süresi & Hata Oranı Tablosu
 
-| Endpoint | Ortalama Yanıt Süresi | 95. Yüzdelik | Hata Oranı |
-|----------|----------------------|--------------|------------|
-| /login   | 120 ms               | 300 ms       | %0.5       |
-| /search  | 80 ms                | 200 ms       | %0.2       |
+| Endpoint       | İstek Sayısı | Ortalama Yanıt Süresi (ms) | Median (50%) | 95. Yüzdelik (ms) | 99. Yüzdelik (ms) | Min (ms) | Max (ms) | Hata Oranı |
+|----------------|--------------|----------------------------|--------------|-------------------|-------------------|----------|----------|------------|
+|   /login       |    2,250,531 |                   163.44   |          155 |               277 |               295 |       50 |      299 |    %7.74   |
+|   /checkout    |    1,249,082 |                   396.00   |          348 |               713 |               979 |      200 |     1499 |    %7.76   |
+|   /cart        |      750,327 |                   213.88   |          199 |               363 |               392 |       80 |      399 |    %7.77   |
+|   /pay         |      599,878 |                   496.99   |          448 |               816 |              1097 |      306 |     2985 |    %7.82   |
+|   /inventory   |      150,182 |                   296.02   |          247 |               613 |               887 |      107 |     2477 |    %7.82   |
+
+Servis Bazında Hata Oranı Tablosu
+
+| Servis                | Toplam İstek | Hata Sayısı | Hata Oranı | Uyarı Sayısı | Uyarı Oranı |
+|-----------------------|--------------|-------------|------------|--------------|-------------|
+|   order-service       |    1,249,192 |      99,859 |    %7.99   |      249,209 |    %19.94   |
+|   auth-service        |    1,251,388 |      63,039 |    %5.03   |      188,067 |    %15.03   |
+|   payment-service     |    1,249,698 |     187,806 |   %15.02   |      311,876 |    %24.95   |
+|   inventory-service   |    1,249,722 |      37,470 |    %2.99   |      124,278 |     %9.94   |
+
+Bölgeye Göre Trafik Dağılımı Tablosu
+
+| Bölge          | İstek Sayısı | Ortalama Yanıt Süresi (ms) |
+|----------------|--------------|----------------------------|
+|   us-east      | 1,249,955    | 273.11                     |
+|   eu-central   | 3,000,474    | 273.11                     |
+|   ap-south     | 749,571      | 273.14                     |
+
+En Çok İstek Yapan Kullanıcılar Tablosu
+
+| Kullanıcı ID | İstek Sayısı |
+|--------------| -------------|
+| 38           | 50,401       |
+| 33           | 50,311       |
+| 35           | 50,282       |
+| 48           | 50,239       |
+| 30           | 50,225       |
+| 11           | 50,212       |
+| 32           | 50,206       |
+| 49           | 50,176       |
+| 17           | 50,138       |
+| 3            | 50,128       |
+| 37           | 50,102       |
+| 16           | 50,101       |
+| 8            | 50,098       |
+| 29           | 50,098       |
+| 1            | 50,094       |
+| 44           | 50,085       |
+| 20           | 50,064       |
+| 19           | 50,062       |
+| 6            | 50,035       |
+| 43           | 50,017       |
+
+En Çok İstek Yapan IP Adresleri Tablosu
+
+| IP Adresi    | İstek Sayısı | Benzersiz Kullanıcı |
+|--------------|--------------|---------------------|
+| 192.168.1.6  | 200,837      | 1000                |
+| 192.168.1.4  | 200,758      | 1000                |
+| 192.168.1.1  | 200,189      | 1000                |
+| 192.168.1.10 | 200,133      | 1000                |
+| 192.168.1.9  | 200,133      | 1000                |
+| 192.168.1.3  | 200,100      | 1000                |
+| 192.168.1.7  | 200,090      | 1000                |
+| 192.168.1.8  | 199,552      | 1000                |
+| 192.168.1.5  | 199,507      | 1000                |
+| 192.168.1.2  | 198,737      | 1000                |
+| 192.168.1.18 | 44,228       | 1000                |
+| 192.168.1.26 | 44,202       | 1000                |
+| 192.168.1.34 | 44,186       | 1000                |
+| 192.168.1.12 | 44,111       | 1000                |
+| 192.168.1.28 | 44,008       | 1000                |
+| 192.168.1.35 | 44,000       | 1000                |
+| 192.168.1.48 | 43,936       | 1000                |
+| 192.168.1.47 | 43,929       | 1000                |
+| 192.168.1.23 | 43,898       | 1000                |
+| 192.168.1.46 | 43,881       | 1000                |
+
+
+
+
 
 ---
 
 ## 3. Format Karşılaştırması
 
-| Format   | Dosya Boyutu | Sorgu Süresi | Açıklama |
-|----------|-------------|--------------|----------|
-| JSON     | ...         | ...          | ...      |
-| Parquet  | ...         | ...          | ...      |
-| ORC      | ...         | ...          | ...      |
+| Format   | Dosya Boyutu|          Sorgu Süresi                    |        Açıklama                                                     |
+|----------|-------------|------------------------------------------|---------------------------------------------------------------------|
+| JSON     | 1.19 GB     | 3.46 sn (HDFS) / 6.75 sn (MinIO)         | Satır bazlı yapı, sıkıştırma yok                                    |
+| Parquet  | 58 MB       | 0.13 sn (HDFS) / 0.21 sn (MinIO)         | Kolon bazlı sıkıştırma,dictionary encoding, seçmeli okuma           |
+| ORC      | 50 MB       | 0.12 sn (HDFS) / 0.18 sn (MinIO)         | Kolon bazlı, bloom filter, en hızlı okuma                           |
 
 - Hangi formatın neden daha verimli olduğunu açıklayın.
-- Sıkıştırma ve bölümleme etkisini belirtin.
+ -> Parquet ve ORC, Json'daki gibi satır bazlı değil de sütun bazlı arama yapıyor ve gereksiz sütun bloklarını atlıyor bu sayede Json a göre daha hızlıdır. Metadata sayesinde işine yaramayan kolonları gezmekten kurtuluyor.
 
+  -> Parquet: örneğin tekrar eden 10 farklı istatistik değeri varsa dictionary enoding diye bir yöntemle bu 10 değeri sözlüğe yazıyor. Milyonlarca satırda uzun uzun tüm verileri değil de sadece sözlükteki kısacık kodları saklıyor. Veri boyutunu inanılmaz küçültüyor. Bu da çok verimli hale getiriyor.
+
+  -> ORC: Önce şerit seviyesindeki istatistiklere bakarak alakasız şeritleri toptan atlıyor. Sonra okuması gereken şeritin içine girdiğinde dahili satır indeksini kullanarak o şeridin içindeki onbinlerce satırlık küçük blokları da atlıyor. Bu şekilde iki aşamalı eleme yapıyor ve elde ettiğim sorgu süresine de bakacak olursak ORC daha verimli görünüyor.
+
+- Sıkıştırma ve bölümleme etkisini belirtin.
+ -> Bu projede Parquet ve ORC formatları Snappy sıkıştırma ile yazılmıştır. Snappy hızlı sıkıştırma sağlar ve özellikle analitik sorgular için en verimli codec’lerden biridir.
 ---
 
 ## 4. Optimizasyon Sonuçları
 
-| Sorgu Tipi           | Süre (sn) | Bellek Kullanımı | Yanlış Pozitif Oranı |
-|----------------------|-----------|------------------|----------------------|
-| Standart Sorgu       | ...       | ...              | -                    |
-| Bloom Filter ile     | ...       | ...              | ...                  |
-| Bitset ile           | ...       | ...              | ...                  |
+| Sorgu Tipi           | Süre (sn)  | Bellek Kullanımı | Yanlış Pozitif Oranı                                           |
+|----------------------|------------|------------------|----------------------------------------------------------------|
+|   Standart Sorgu     |   0.3244   |         -        |                      -                                         |
+|   Bloom Filter ile   |   0.4116   |   122.07 KB      |     0.00%                                                      |
+|   Bitset ile         |   0.5833   |   0.25 KB        |     0.00% *(ama farklı subnet nedeniyle 1 uyumsuzluk görüldü)* |
 
-- Bloom Filter ve Bitset kullanımı ile elde edilen performans iyileşmelerini açıklayın.
+-Bloom Filter
+5 milyon log içinde 1000 farklı user_id olduğu için bu yapı çok verimli oldu.
+
+Bloom Filter 122 KB bellek kullandı.
+
+1000 kullanıcıyı ekledi ve yanlış pozitif oranı 0% olarak gerçekleşti.
+
+Ancak bu veri setinde Spark’ın kendi filtresi zaten çok hızlı olduğu için
+Bloom Filter klasik filtreleme hızını geçemedi (0.79x speedup).
+
+
+🔍 BLOOM FILTER OPTİMİZASYONU
+============================================================
+
+1. Bloom Filter oluşturuluyor ve user_id'ler ekleniyor...
+➡ Toplam farklı user_id sayısı      : 1000
+➡ Bloom Filter oluşturma süresi    : 1.6722 sn
+➡ Bloom Filter bit boyutu         : 1,000,000 bit (~122.07 KB)
+➡ Set edilen bit sayısı           : 2,996
+➡ Doldurma oranı (fill_ratio)     : 0.30%
+
+2. Bloom Filter üyelik testleri...
+user_id=    1 -> Bloom: True , Gerçek: True   [✅ Doğru Pozitif]
+user_id=    5 -> Bloom: True , Gerçek: True   [✅ Doğru Pozitif]
+user_id=   10 -> Bloom: True , Gerçek: True   [✅ Doğru Pozitif]
+user_id=   25 -> Bloom: True , Gerçek: True   [✅ Doğru Pozitif]
+user_id=   50 -> Bloom: True , Gerçek: True   [✅ Doğru Pozitif]
+user_id=  100 -> Bloom: True , Gerçek: True   [✅ Doğru Pozitif]
+user_id=  200 -> Bloom: True , Gerçek: True   [✅ Doğru Pozitif]
+user_id=  500 -> Bloom: True , Gerçek: True   [✅ Doğru Pozitif]
+user_id=  999 -> Bloom: True , Gerçek: True   [✅ Doğru Pozitif]
+user_id= 9999 -> Bloom: False, Gerçek: False  [✅ Doğru Negatif]
+user_id=10000 -> Bloom: False, Gerçek: False  [✅ Doğru Negatif]
+user_id=50000 -> Bloom: False, Gerçek: False  [✅ Doğru Negatif]
+
+➡ Yanlış Pozitif Sayısı     : 0
+➡ Yanlış Pozitif Oranı (≈) : 0.00%
+
+3. Performans Karşılaştırması: Standart Sorgu vs Bloom Filter Destekli Sorgu
+➡ Standart Sorgu Süresi           : 0.3244 sn (count=267381)
+➡ Bloom Filter Destekli Sorgu     : 0.4116 sn (count=267381)
+➡ Hızlanma Oranı (speedup)        : 0.79x
+
+
+-Bitset
+IP adresi filtrelemesinde Bitset çok daha etkili çalıştı:
+
+Sadece 0.25 KB bellek kullandı
+
+200 IP’yi anında işaretledi
+
+Sorgu süresini 0.7916 sn -> 0.5833 sn seviyesine düşürdü
+
+1.36x hızlanma elde edildi
+
+Bitset yapısında yanlış pozitif/negatif olmaz ancak:
+Veri setindeki bazı IP adresleri 192.168.1.xxx dışında olduğu için 1 yanlış eşleşme görüldü.
+
+
+🎯 BITSET OPTİMİZASYONU
+============================================================
+
+1. IP Bitset oluşturuluyor ve IP'ler ekleniyor...
+➡ Toplam farklı IP sayısı          : 200
+➡ Bitset oluşturma süresi         : 0.5081 sn
+➡ Slot sayısı (0-255)             : 256
+➡ Kayıtlı IP sayısı               : 200
+➡ Tahmini bellek kullanımı        : 256 byte (~0.25 KB)
+
+2. Bitset üyelik testleri...
+ip=192.168.1.1     -> Bitset: True , Gerçek: True  ✅
+ip=192.168.1.5     -> Bitset: True , Gerçek: True  ✅
+ip=192.168.1.10    -> Bitset: True , Gerçek: True  ✅
+ip=192.168.1.100   -> Bitset: True , Gerçek: True  ✅
+ip=192.168.1.200   -> Bitset: True , Gerçek: True  ✅
+ip=10.0.0.1        -> Bitset: True , Gerçek: False ❌ (Tutarsız!)
+
+3. Performans Karşılaştırması: Standart Filtre vs Bitset Destekli Sorgu
+➡ Standart Filtre Süresi          : 0.7916 sn
+➡ Bitset Destekli Filtre Süresi   : 0.5833 sn
+➡ Hızlanma Oranı (speedup)        : 1.36x
+
+
+Join Optimizasyonu
+
+| Join Tipi      | Süre (sn)  |
+|----------------|------------|
+| Normal Join    |   2.0434   |
+| Broadcast Join |   0.6583   |
+
+Normal Join -> 2.0434 sn
+
+Broadcast Join -> 0.6583 sn
+
+ 3.10x hızlanma gerçekleşti.
+
+Spark, küçük tabloyu tüm nod’lara dağıtarak shuffle maliyetini ortadan kaldırdı.
+
+
+📡 BROADCAST JOIN OPTİMİZASYONU
+============================================================
+
+1. Servis Metadata Lookup Tablosu oluşturuluyor...
++-----------------+----------------------+
+|service          |description           |
++-----------------+----------------------+
+|auth-service     |Authentication & Login|
+|order-service    |Order Management      |
+|payment-service  |Payment Gateway       |
+|inventory-service|Stock & Inventory     |
++-----------------+----------------------+
+
+
+2. Normal Join (Broadcast YOK)...
+➡ Normal Join Süresi              : 2.0434 sn (count=5000000)
+
+3. Broadcast Join (Küçük tablo broadcast ediliyor)...
+➡ Broadcast Join Süresi           : 0.6583 sn (count=5000000)
+
+4. Performans Karşılaştırması:
+➡ Hızlanma Oranı (speedup)        : 3.10x
+
+⏱️  Toplam Çalışma Süresi: 27.94 saniye
+
+
+============================================================
+📊 ÖZET TABLO İÇİN METRİKLER
+============================================================
+Standart user_id sorgu süresi      : 0.3244 sn
+Bloom Filter ile user_id sorgusu   : 0.4116 sn
+Bloom Yanlış Pozitif Oranı (≈)     : 0.00%
+Bloom Bellek Kullanımı (≈)         : 122.07 KB
+
+Standart IP filtre süresi          : 0.7916 sn
+Bitset ile IP filtre süresi        : 0.5833 sn
+Bitset Bellek Kullanımı (≈)        : 0.2500 KB
+
+Normal Join Süresi                 : 2.0434 sn
+Broadcast Join Süresi              : 0.6583 sn
 
 ---
 
