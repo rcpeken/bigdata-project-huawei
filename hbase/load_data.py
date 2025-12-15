@@ -8,6 +8,7 @@ HBase tablolarına yükler. Böylece hızlı sorgulama ve gerçek zamanlı eriş
 import happybase
 from pyspark.sql import SparkSession
 from pyspark.sql.functions import col
+from .schema import HBASE_SCHEMA
 import sys
 import time
 
@@ -34,30 +35,7 @@ class Config:
     HDFS_RESULTS_PATH = "hdfs://namenode:9000/analytics/results"
     
     # HBase Tablo Tanımları ihtiyacına göre Değiştirebilirsin
-    TABLES = {
-        "response_metrics": {
-            "cf": ["metrics"],
-            "columns": ["endpoint", "request_count", "avg_response_time", 
-                       "median_response_time", "p95_response_time", "p99_response_time"]
-        },
-        "service_errors": {
-            "cf": ["stats"],
-            "columns": ["service", "total_requests", "error_count", 
-                       "warn_count", "error_rate", "warn_rate"]
-        },
-        "region_traffic": {
-            "cf": ["traffic"],
-            "columns": ["region", "request_count", "avg_response_time"]
-        },
-        "hourly_traffic": {
-            "cf": ["traffic"],
-            "columns": ["hour", "request_count", "avg_response_time"]
-        },
-        "top_users": {
-            "cf": ["user"],
-            "columns": ["user_id", "request_count"]
-        }
-    }
+    TABLES = HBASE_SCHEMA
 
 # ====================================
 # HBase Functions
