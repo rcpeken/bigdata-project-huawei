@@ -282,9 +282,32 @@ Broadcast Join Süresi              : 0.6583 sn
 
 ## 5. HBase Tablo Tasarımı
 
-- Satır anahtarı yapısı ve kolon aileleri hakkında kısa açıklama
-- Veri yükleme adımlarınız
-- Sorgu örnekleri
+- Satır anahtarı yapısı ve kolon aileleri hakkında kısa açıklama:
+Tasarımımız, Spark'tan gelen analiz sonuçlarını sorgu verimliliğini artırmak amacıyla boyutlara göre ayırır.
+Satır Anahtarı (Row Key) Amacı: En kritik sorgu boyutuna (Endpoint, Servis, Saat veya Kullanıcı ID) göre belirlenir. HBase'in ilgili verileri disk üzerinde sıralı tutmasını sağlayarak hızlı okuma (Point Reads) işlemlerini optimize eder.
+Kolon Aileleri (CF) Amacı: Birbiriyle ilişkili sütun gruplarını ayırarak disk yerleşimini düzenler ve okuma maliyetini düşürür.
+
+- Veri yükleme adımlarınız:
+Veri yükleme işlemi (hbase/load_data.py), HDFS'teki (Dağıtık Dosya Sistemi) işlenmiş Spark sonuçlarını alıp HBase tablolarına toplu olarak aktarır.
+
+1.Bağlantı Kurulumu: hbase konteynerine HappyBase üzerinden bağlantı kurulur.
+
+2.Şema Yönetimi: Gerekli 5 tablo, harici hbase/schema.py dosyasında tanımlanan CF'ler ile oluşturulur (varsa silinir).
+
+3.Veri Transferi: Spark, HDFS'teki /analytics/results/ dizininden Parquet formatındaki büyük hacimli analiz sonuçlarını okur.
+
+4.Toplu Yükleme (Batch Put): Veriler, performans için optimize edilmiş Row Key formatına dönüştürülür ve HappyBase'in table.batch().put() fonksiyonu kullanılarak tek bir ağ isteği ile toplu halde HBase'e yazılır. Bu, yüksek hacimli veri transferinde performansı kritik ölçüde artırır.
+
+- Sorgu örnekleri:
++-------------------------------------------------------+------------------------+---------------------------------------------------------------------------------------------------------+---------------------------------------------------------------------------------------------------------------------------------------------------------------+--------------------------
+| Amaçlanan Sorgu                                      | Kullanılacak Tablo | Row Key Stratejisi                 | Örnek HappyBase Sorgusu (Mantıksal) |
++-----------------+--------------------+--------------------+---------------------------------------------------------------------------------------------------+---------------------------
+| Belirli bir Endpoint'in P95 yanıt süresini alma.     | response\_metrics  | Tam Row Key Eşleşmesi              | `table.row(b'endpoint_00002', columns=[b'metrics:p95_response_time'])` |
++-----------------+--------------------+--------------------+---------------------------------------------------------------------------------------------------+---------------------------
+| Hata oranı en yüksek servisin metriklerini çekme.    | service\_errors    | Tam Row Key Eşleşmesi (Servis Adı) | `table.row(b'order-service', columns=[b'stats:error_rate'])` |
++-----------------+--------------------+--------------------+---------------------------------------------------------------------------------------------------+---------------------------
+| Belirli bir saat aralığındaki tüm trafiği listeleme. | hourly\_traffic    | Sıralı Tarama                      | `table.scan(row_start=b'hour_14', row_stop=b'hour_16')` |
++-----------------+--------------------+--------------------+---------------------------------------------------------------------------------------------------+---------------------------
 
 ---
 
