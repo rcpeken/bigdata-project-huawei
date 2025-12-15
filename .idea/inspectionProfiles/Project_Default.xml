@@ -1,0 +1,29 @@
+<component name="InspectionProjectProfileManager">
+  <profile version="1.0">
+    <option name="myName" value="Project Default" />
+    <inspection_tool class="PyPackageRequirementsInspection" enabled="true" level="WARNING" enabled_by_default="true">
+      <option name="ignoredPackages">
+        <list>
+          <option value="pyspark" />
+          <option value="happybase" />
+          <option value="pyarrow" />
+          <option value="pandas" />
+          <option value="numpy" />
+          <option value="minio" />
+          <option value="hdfs" />
+          <option value="streamlit" />
+          <option value="plotly" />
+          <option value="altair" />
+          <option value="python-dateutil" />
+          <option value="pytz" />
+          <option value="tqdm" />
+          <option value="python-dotenv" />
+          <option value="pytest" />
+          <option value="pytest-cov" />
+          <option value="black" />
+          <option value="flake8" />
+        </list>
+      </option>
+    </inspection_tool>
+  </profile>
+</component>
