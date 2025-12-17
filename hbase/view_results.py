@@ -48,80 +48,208 @@ def get_hbase_connection():
 @st.cache_data(ttl=60)
 def load_response_metrics(_connection):
     """HBase'den yanıt metriklerini yükle"""
-    # TODO 1: response_metrics tablosundan veri oku ve DataFrame döndür
-    # İpucu: _connection.table('response_metrics') ile tabloyu aç
-    # İpucu: table.scan() ile tüm satırları tara
-    # İpucu: Her satırda metrics:endpoint, metrics:request_count gibi kolonlar var
-    # İpucu: .decode('utf-8') ile byte'ları stringe çevir, int() ve float() ile tiplere dönüştür
-    # İpucu: pd.DataFrame(data) ile DataFrame oluştur
-    pass
+    
+    try:
+        table = _connection.table("response_metrics")
+        rows = []
+
+        for _, data in table.scan():
+            try:
+                rows.append({
+                    "endpoint": data[b"metrics:endpoint"].decode("utf-8"),
+                    "request_count": int(data[b"metrics:request_count"]),
+                    "avg_response_time": float(data[b"metrics:avg_response_time"]),
+                    "median_response_time": float(data[b"metrics:median_response_time"]),
+                    "p95": float(data[b"metrics:p95_response_time"]),
+                    "p99": float(data[b"metrics:p99_response_time"])
+                })
+            except KeyError:
+                continue
+        
+        return pd.DataFrame(rows)
+    except Exception:
+        return pd.DataFrame()
+
 
 @st.cache_data(ttl=60)
 def load_service_errors(_connection):
     """HBase'den servis hatalarını yükle"""
-    # TODO 2: service_errors tablosundan veri oku ve DataFrame döndür
-    # İpucu: stats:service, stats:total_requests, stats:error_count kolonlarını kullan
-    pass
+   
+    try:
+        table = _connection.table("service_errors")
+        rows = []
+        for _, data in table.scan():
+            try:
+                rows.append({
+                    "service": data[b"stats:service"].decode("utf-8"),
+                    "total_requests": int(data[b"stats:total_requests"]),
+                    "error_count": int(data[b"stats:error_count"]),
+                    "error_rate": float(data[b"stats:error_rate"])
+                })
+            except KeyError:
+                continue
+        return pd.DataFrame(rows)
+    except Exception:
+        return pd.DataFrame()
+ 
 
 @st.cache_data(ttl=60)
 def load_region_traffic(_connection):
     """HBase'den bölge trafiğini yükle"""
-    # TODO 3: region_traffic tablosundan veri oku ve DataFrame döndür
-    pass
+   
+    try:
+        table = _connection.table("region_traffic")
+        rows = []
+        for _, data in table.scan():
+            try:
+                rows.append({
+                    "region": data[b"traffic:region"].decode("utf-8"),
+                    "request_count": int(data[b"traffic:request_count"]),
+                    "avg_response_time": float(data[b"traffic:avg_response_time"])
+                })
+            except KeyError:
+                continue
+        return pd.DataFrame(rows)
+    except Exception:
+        return pd.DataFrame()
 
 @st.cache_data(ttl=60)
 def load_hourly_traffic(_connection):
     """HBase'den saatlik trafiği yükle"""
-    # TODO 4: hourly_traffic tablosundan veri oku, DataFrame'e çevir ve hour'a göre sırala
-    pass
+   
+    try:
+        table = _connection.table("hourly_traffic")
+        rows = []
+        for _, data in table.scan():
+            try:
+                rows.append({
+                    "hour": data[b"traffic:hour"].decode("utf-8"),
+                    "request_count": int(data[b"traffic:request_count"]),
+                    "avg_response_time": float(data[b"traffic:avg_response_time"])
+                })
+            except KeyError:
+                continue
+        
+        df = pd.DataFrame(rows)
+        # Saate göre sırala
+        if not df.empty:
+            df = df.sort_values(by="hour")
+        return df
+    except Exception:
+        return pd.DataFrame()
 
 @st.cache_data(ttl=60)
 def load_top_users(_connection):
     """HBase'den en çok istek yapan kullanıcıları yükle"""
-    # TODO 5: top_users tablosundan veri oku, DataFrame'e çevir ve rank'e göre sırala
-    pass
+  
+    try:
+        table = _connection.table("top_users")
+        rows = []
+        for _, data in table.scan():
+            try:
+                rows.append({
+                    "user_id": data[b"user:user_id"].decode("utf-8"),
+                    "request_count": int(data[b"user:request_count"]),
+                    "rank": int(data[b"user:rank"])
+                })
+            except KeyError:
+                continue
+        
+        df = pd.DataFrame(rows)
+        # Sıralamaya göre diz
+        if not df.empty:
+            df = df.sort_values(by="rank")
+            return df
+       
+    except Exception:
+       return pd.DataFrame()
 
 # ====================================
 # Visualization Functions
 # ====================================
 def plot_response_times(df):
     """Yanıt süresi metriklerini görselleştir"""
-    # TODO 6: Yanıt süresi verilerini görselleştir
-    # İpucu: DataFrame'de endpoint, avg_response_time, median_response_time, p95, p99 kolonları var
-    # İpucu: Streamlit için: st.plotly_chart(), st.pyplot(), st.bar_chart(), st.line_chart() kullanabilirsin
-    # İpucu: Plotly için: px.bar(), px.line(), px.scatter(), go.Figure() kullanabilirsin
-    # İpucu: Matplotlib için: plt.bar(), plt.plot(), plt.scatter() kullanabilirsin
-    # İpucu: Seaborn için: sns.barplot(), sns.lineplot(), sns.heatmap() kullanabilirsin
-    # Özgürce kendi görselleştirmeni tasarla!
-    pass
+    
+    st.subheader("📌 Endpoint Bazlı Ortalama Yanıt Süresi")
+
+    fig1 = px.bar(
+        df,
+        x="endpoint",
+        y="avg_response_time",
+        title="Ortalama Yanıt Süresi",
+        labels={"avg_response_time": "ms"}
+    )
+    st.plotly_chart(fig1, use_container_width=True)
+
+    st.subheader("📊 p95 vs p99 Karşılaştırması")
+
+    fig2 = px.line(
+        df,
+        x="endpoint",
+        y=["p95", "p99"],
+        markers=True
+    )
+    st.plotly_chart(fig2, use_container_width=True)
+
+    st.subheader("🔥 En Yoğun Endpointler")
+
+    fig3 = px.bar(
+        df,
+        x="endpoint",
+        y="request_count",
+        title="Request Count"
+    )
+    st.plotly_chart(fig3, use_container_width=True)
+
 
 def plot_service_errors(df):
     """Servis hata istatistiklerini görselleştir"""
-    # TODO 7: Servis hata verilerini görselleştir
-    # İpucu: DataFrame'de service, error_count, warn_count, error_rate, warn_rate kolonları var
-    # İpucu: Çubuk grafik, pasta grafik, stacked bar chart gibi farklı yöntemler deneyebilirsin
-    pass
+   
+    st.subheader("🚨 Servis Hata Oranları")
+    # Hata oranına göre sırala
+    df_sorted = df.sort_values(by="error_rate", ascending=False)
+    fig = px.bar(df_sorted, x="service", y="error_rate", 
+                 title="Servis Bazında Hata Oranı (%)", color="error_rate",
+                 color_continuous_scale="Reds")
+    st.plotly_chart(fig, use_container_width=True)
+    
+    st.subheader("⚠️ Hata Sayıları")
+    fig2 = px.pie(df, values='error_count', names='service', title='Toplam Hata Dağılımı')
+    st.plotly_chart(fig2, use_container_width=True)
 
 def plot_region_traffic(df):
     """Bölge trafiğini görselleştir"""
-    # TODO 8: Bölgesel trafik verilerini görselleştir
-    # İpucu: DataFrame'de region, request_count, avg_response_time kolonları var
-    # İpucu: Coğrafi dağılım için pasta, harita veya çubuk grafik kullanabilirsin
-    pass
+   
+    st.subheader("🌍 Bölgesel Trafik Dağılımı")
+    col1, col2 = st.columns(2)
+    
+    with col1:
+        fig = px.pie(df, values='request_count', names='region', 
+                     title='İstek Sayısı (Bölge)', hole=0.4)
+        st.plotly_chart(fig, use_container_width=True)
+        
+    with col2:
+        fig2 = px.bar(df, x='region', y='avg_response_time', 
+                      title='Bölge Bazlı Ortalama Gecikme', color='region')
+        st.plotly_chart(fig2, use_container_width=True)
 
 def plot_hourly_traffic(df):
     """Saatlik trafik desenini görselleştir"""
-    # TODO 9: Saatlik trafik verilerini görselleştir
-    # İpucu: DataFrame'de hour, request_count, avg_response_time kolonları var
-    # İpucu: Zaman serisi grafiği, çizgi grafik veya alan grafiği kullanabilirsin
-    pass
+  
+    st.subheader("⏰ Saatlik Trafik Trendi")
+    fig = px.line(df, x="hour", y="request_count", markers=True, 
+                  title="Saatlik İstek Sayısı", line_shape="spline")
+    st.plotly_chart(fig, use_container_width=True)
 
 def plot_top_users(df):
     """En çok istek yapan kullanıcıları görselleştir"""
-    # TODO 10: En aktif kullanıcıları görselleştir
-    # İpucu: DataFrame'de user_id, request_count, rank kolonları var
-    # İpucu: Yatay/dikey çubuk grafik veya lollipop chart kullanabilirsin
-    pass
+ 
+    st.subheader("🏆 En Çok İstek Yapan Kullanıcılar")
+    # Sadece ilk 10 kullanıcıyı gösterelim
+    df_top = df.head(10).sort_values(by="request_count", ascending=True)
+    fig = px.bar(df_top, x="request_count", y="user_id", orientation='h',
+                 title="Kullanıcı Aktivitesi", text="request_count")
+    st.plotly_chart(fig, use_container_width=True)
 
 # ====================================
 # Main App

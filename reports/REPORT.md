@@ -314,16 +314,60 @@ Veri yükleme işlemi (hbase/load_data.py), HDFS'teki (Dağıtık Dosya Sistemi)
 ## 6. Dashboard ve Görselleştirme
 
 - Hangi grafikler ve görselleştirmeler kullandınız?
+Projenin görselleştirme aşamasında  Streamlit kütüphanesi ve Plotly grafik motoru kullanılmıştır. Veriler HBase'den anlık olarak çekilerek aşağıdaki grafik türleri ile sunulmuştur:
+
+Metrik Kartları : Genel bakış sayfasında toplam istek sayısı, toplam hata, ortalama hata oranı ve benzersiz bölge sayısı gibi kritik özet bilgileri göstermek için kullanıldı.
+
+Pasta Grafik : Trafiğin coğrafi bölgelere  dağılımı, toplam hata dağılımı,bölgeye göre istek sayısını oransal olarak göstermek için kullanıldı.
+
+Çubuk Grafik :Servislerin  hata oranlarını ve bölge bazlı ortalama gecikme karşılaştırmak ve en çok istek alan endpoint'leri  hacimlerine göre sıralamak için kullanıldı.
+
+Veri Tabloları: Analiz sonuçlarının sayısal detaylarını ve ham verileri incelemek için etkileşimli tablolar kullanıldı.
+
 - Dashboard'un ekran görüntüsünü ekleyin (`reports/` klasörüne görsel ekleyin ve buraya referans verin)
+**1. Genel Bakış:**
+![Genel Bakış](dashboard_genelBakıs%20%20.jpg)
+
+**2. Yanıt Süresi Analizleri:**
+![Ortalama Yanıt Süresi](dashboard_OrtalamaYanıtSüresijpg.jpg)
+![P95 vs P99 Karşılaştırması](dashboard_p95vsp99.jpg)
+![  Veri Tablosu](dashboard_EnYogunVeriT.jpg)
+![  En Yoğun Endpointler](dashboard_EnYogunEndp.jpg)
+
+**3. Hata Analizleri:**
+![Servis Hata Oranları](dashboard_ServisHataOranları.jpg)
+![Toplam Hata Dağılımı](dashboard_toplamHataDagılımı(1).jpg)
+
+**4. Trafik ve Kullanıcı Analizleri:**
+![Bölgesel Trafik Dağılımı](dashboard_BolgeselTrafikjpg.jpg)
+![Saatlik İstek Sayısı](dashboard_SaatlikİstekSayısı.jpg)
+![En Çok İstek Yapan Kullanıcılar](dashboard_EnCokİstekYapan.jpg)
+![En Çok İstek Yapan Kullanıcılar Veri Tablosu](dashboard_EnCokİstekKullanıcıVeri.jpg)
+
+**5. Ham Veri:**
+![Ham Veri İnceleyici](dashboard_HamVeri.jpg)
+
+
 - Dashboardda sunduğunuz filtreleme ve dışa aktarma özelliklerini açıklayın
+Navigasyon ve Görünüm Filtreleme: Sol menüde yer alan Radio Button yapısı sayesinde kullanıcılar "Genel Bakış", "Yanıt Süreleri", "Hatalar" gibi farklı analiz boyutları arasında hızlıca geçiş yapabilir. Her sayfa sadece ilgili veriyi HBase'den çeker.
+
+Veri Yenileme : Veriyi Yenile butonu, Streamlit'in  cache temizleyerek HBase'den en güncel verilerin tekrar çekilmesini sağlar. Bu sayede yeni loglar işlendiğinde dashboard anında güncellenebilir.
+
+Ham Veri İnceleme ve Dışa Aktarma : "Ham Veri" sekmesinde kullanıcılar incelemek istedikleri HBase tablosunu  açılır menüden seçebilirler. Yüklenen veriler, tablonun altında beliren "CSV Olarak İndir" butonu sayesinde lokal bilgisayara raporlama amacıyla indirilebilir.
 
 ---
 
 ## 7. Karşılaşılan Sorunlar ve Çözümler
 
 - Kurulumda, kodda veya analizde yaşadığınız teknik sorunlar (varsa)
-- Nasıl çözdüğünüzü ve öğrendiklerinizi yazın
+Sorun1: HBase tabloları henüz doluyken Dashboard açıldığında AttributeError: 'NoneType' hatası alındı.
 
+Sorun2: Veri yükleme aşamasında java.net.UnknownHostException: namenode hatası alındı.
+
+- Nasıl çözdüğünüzü ve öğrendiklerinizi yazın
+Çözüm1: Veri çekme fonksiyonlarına try-except blokları eklendi. Veri yoksa hata vermek yerine boş bir DataFrame döndürülmesi sağlanarak Dashboard'un çökmesi engellendi
+
+Çözüm2:  Python scriptinin çalıştığı ortamın, HDFS konteynerine  ağ üzerinden erişemediği tespit edildi.Docker Compose ile namenode, datanode yeniden başlatıldı ve ağ bağlantısı doğrulandıktan sonra işlem tekrarlandı.
 ---
 
 ## 8. Ekstra Analizler ve Bonuslar

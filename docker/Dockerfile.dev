@@ -19,7 +19,8 @@ ENV PATH="$JAVA_HOME/bin:$PATH"
 # Python gereksinimlerini yükle
 WORKDIR /workspace
 COPY requirements.txt /tmp/requirements.txt
-RUN pip install --no-cache-dir -r /tmp/requirements.txt
+RUN pip install --no-cache-dir --default-timeout=2000 -r /tmp/requirements.txt
+
 
 # Özel prompt: Her kabukta ortamı belirten renkli bir PS1
 RUN echo 'export PS1="\[\e[1;33m\][DEV-ORTAM]\[\e[0m\] \u@\h:\w# "' >> /etc/bash.bashrc
