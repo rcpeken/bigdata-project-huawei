@@ -8,18 +8,27 @@ HBase tablolarına yükler. Böylece hızlı sorgulama ve gerçek zamanlı eriş
 import happybase
 from pyspark.sql import SparkSession
 from pyspark.sql.functions import col
-from .schema import HBASE_SCHEMA
+
+try:
+    from .schema import HBASE_SCHEMA
+except ImportError:
+    # Yedek şema tanımı (eğer schema.py yoksa)
+    HBASE_SCHEMA = {
+        "response_metrics": {"cf": ["metrics"]},
+        "service_errors": {"cf": ["stats"]},
+        "region_traffic": {"cf": ["traffic"]},
+        "hourly_traffic": {"cf": ["traffic"]},
+        "top_users": {"cf": ["user"]}
+    }
+
 import sys
 import time
 
-# ====================================
-# Configuration
-# ====================================
 class Config:
     """HBase'e yükleme için yapılandırma sınıfı"""
     
-    # Depolama Yapılandırması (YALNIZCA BİRİNİ seçin)
-    STORAGE_TYPE = "hdfs"  # Seçenekler: "minio" veya "hdfs"
+    
+    STORAGE_TYPE = "hdfs"  
     
     # HBase Ayarları
     HBASE_HOST = "hbase"
@@ -34,7 +43,7 @@ class Config:
     # HDFS Ayarları
     HDFS_RESULTS_PATH = "hdfs://namenode:9000/analytics/results"
     
-    # HBase Tablo Tanımları ihtiyacına göre Değiştirebilirsin
+  
     TABLES = HBASE_SCHEMA
 
 # ====================================
@@ -63,14 +72,24 @@ def create_tables(connection, config):
     print(f"\n{'='*60}")
     print("🔧 HBase Tabloları Oluşturuluyor")
     print(f"{'='*60}")
+    try:
+        
+        existing_tables = [t.decode('utf-8') for t in connection.tables()]
+        
+        for table_name, table_def in config.TABLES.items():
+            if table_name in existing_tables:
+                print(f"   ℹ️  Tablo zaten var: {table_name}")
+            else:
+              
+                families = {cf: dict() for cf in table_def["cf"]}
+                connection.create_table(table_name, families)
+                print(f"   ✅ Tablo oluşturuldu: {table_name}")
+                
+    except Exception as e:
+        print(f"❌ Tablo oluşturma hatası: {e}")
     
-    # TODO 2: HBase tablolarını oluştur
-    # İpucu: connection.tables() ile mevcut tabloları listele
-    # İpucu: Her tablo için config.TABLES sözlüğünü döngüyle gez
-    # İpucu: Tablo varsa atla, yoksa families = {cf: dict() for cf in table_def["cf"]} ile column family'leri oluştur
-    # İpucu: connection.create_table(table_name, families) ile tablo yarat
-    # İpucu: Hata durumunda exception yakalayıp mesaj yazdır
-    pass
+    
+  
 
 def delete_tables(connection, config):
     """Var olan tabloları sil (temiz başlamak için)"""
@@ -98,7 +117,7 @@ def create_spark_session(config):
         .config("spark.executor.memory", "2g") \
         .config("spark.driver.memory", "1g")
     
-    # Configure for MinIO/S3
+    
     if config.STORAGE_TYPE == "minio":
         builder = builder \
             .config("spark.jars.packages", 
@@ -113,7 +132,7 @@ def create_spark_session(config):
             .config("spark.hadoop.fs.s3a.aws.credentials.provider", 
                    "org.apache.hadoop.fs.s3a.SimpleAWSCredentialsProvider")
     
-    # Configure for HDFS
+   
     elif config.STORAGE_TYPE == "hdfs":
         builder = builder \
             .config("spark.hadoop.dfs.client.use.datanode.hostname", "true")
@@ -160,16 +179,39 @@ def load_response_metrics(spark, connection, config):
     path = f"{base_path}/response_time_metrics"
     
     print(f"\n📊 {table_name} yükleniyor...")
+    try:
+        # HDFS/MinIO'dan Parquet oku
+        df = spark.read.parquet(path)
+        table = connection.table(table_name)
+        
+        # Verileri topla
+        rows = df.collect()
+        
+        with table.batch() as batch:
+            for idx, row in enumerate(rows):
+                row_key = f"{row.endpoint}_{idx}".encode('utf-8')
+                
+            
+                p95_val = getattr(row, 'p95', getattr(row, 'p95_response_time', 0))
+                p99_val = getattr(row, 'p99', getattr(row, 'p99_response_time', 0))
+
+                batch.put(row_key, {
+                    b'metrics:endpoint': str(row.endpoint).encode('utf-8'),
+                    b'metrics:request_count': str(row.request_count).encode('utf-8'),
+                    b'metrics:avg_response_time': str(row.avg_response_time).encode('utf-8'),
+                    b'metrics:median_response_time': str(row.median_response_time).encode('utf-8'),
+                    b'metrics:p95_response_time': str(p95_val).encode('utf-8'),
+                    b'metrics:p99_response_time': str(p99_val).encode('utf-8')
+                })
+        
+        print(f"   ✅ {len(rows)} satır eklendi.")
+        return True
+        
+    except Exception as e:
+        print(f"   ⚠️  Hata veya veri bulunamadı ({path}): {e}")
+        return False
     
-    # TODO 3: Response metrics verilerini Parquet'ten okuyup HBase'e yükle
-    # İpucu: spark.read.parquet(path) ile veriyi oku
-    # İpucu: connection.table(table_name) ile HBase tablosunu aç
-    # İpucu: df.collect() ile satırları al, table.batch() ile batch işlemi başlat
-    # İpucu: Her satır için row_key = f"endpoint_{idx:05d}".encode('utf-8') formatında key oluştur
-    # İpucu: batch.put() ile veriyi ekle, kolonlar: metrics:endpoint, metrics:request_count, vs.
-    # İpucu: batch.send() ile verileri gönder
-    # İpucu: Başarı durumunda True, hata durumunda False döndür
-    pass
+   
 
 def load_service_errors(spark, connection, config):
     """Servis hata istatistiklerini HBase'e yükle"""
@@ -178,12 +220,32 @@ def load_service_errors(spark, connection, config):
     path = f"{base_path}/service_errors"
     
     print(f"\n📊 {table_name} yükleniyor...")
+    try:
+        df = spark.read.parquet(path)
+        table = connection.table(table_name)
+        rows = df.collect()
+        
+        with table.batch() as batch:
+            for row in rows:
+                row_key = str(row.service).encode('utf-8')
+                
+                batch.put(row_key, {
+                    b'stats:service': str(row.service).encode('utf-8'),
+                    b'stats:total_requests': str(row.total_requests).encode('utf-8'),
+                    b'stats:error_count': str(row.error_count).encode('utf-8'),
+                    b'stats:warn_count': str(row.warn_count).encode('utf-8'),
+                    b'stats:error_rate': str(row.error_rate).encode('utf-8'),
+                    b'stats:warn_rate': str(row.warn_rate).encode('utf-8')
+                })
+                
+        print(f"   ✅ {len(rows)} satır eklendi.")
+        return True
+    except Exception as e:
+        print(f"   ⚠️  Hata veya veri bulunamadı ({path}): {e}")
+        return False
     
-    # TODO 4: Service errors verilerini Parquet'ten okuyup HBase'e yükle
-    # İpucu: load_response_metrics() ile aynı mantık
-    # İpucu: row_key olarak servis ismini kullan: str(row.service).encode('utf-8')
-    # İpucu: Kolonlar: stats:service, stats:total_requests, stats:error_count, stats:warn_count, stats:error_rate, stats:warn_rate
-    pass
+  
+    
 
 def load_region_traffic(spark, connection, config):
     """Bölge trafik verisini HBase'e yükle"""
@@ -192,11 +254,29 @@ def load_region_traffic(spark, connection, config):
     path = f"{base_path}/region_traffic"
     
     print(f"\n📊 {table_name} yükleniyor...")
+    try:
+        df = spark.read.parquet(path)
+        table = connection.table(table_name)
+        rows = df.collect()
+        
+        with table.batch() as batch:
+            for row in rows:
+                row_key = str(row.region).encode('utf-8')
+                
+                batch.put(row_key, {
+                    b'traffic:region': str(row.region).encode('utf-8'),
+                    b'traffic:request_count': str(row.request_count).encode('utf-8'),
+                    b'traffic:avg_response_time': str(row.avg_response_time).encode('utf-8')
+                })
+                
+        print(f"   ✅ {len(rows)} satır eklendi.")
+        return True
+    except Exception as e:
+        print(f"   ⚠️  Hata veya veri bulunamadı ({path}): {e}")
+        return False
     
-    # TODO 5: Region traffic verilerini Parquet'ten okuyup HBase'e yükle
-    # İpucu: row_key olarak bölge ismini kullan: str(row.region).encode('utf-8')
-    # İpucu: Kolonlar: traffic:region, traffic:request_count, traffic:avg_response_time
-    pass
+    
+
 
 def load_hourly_traffic(spark, connection, config):
     """Saatlik trafik verisini HBase'e yükle"""
@@ -205,11 +285,31 @@ def load_hourly_traffic(spark, connection, config):
     path = f"{base_path}/hourly_traffic"
     
     print(f"\n📊 {table_name} yükleniyor...")
+    try:
+        df = spark.read.parquet(path)
+        table = connection.table(table_name)
+        rows = df.collect()
+        
+        with table.batch() as batch:
+            for row in rows:
+              
+                hour_str = f"{row.hour:02d}"
+                row_key = f"hour_{hour_str}".encode('utf-8')
+                
+                batch.put(row_key, {
+                    b'traffic:hour': str(row.hour).encode('utf-8'),
+                    b'traffic:request_count': str(row.request_count).encode('utf-8'),
+                    b'traffic:avg_response_time': str(row.avg_response_time).encode('utf-8')
+                })
+                
+        print(f"   ✅ {len(rows)} satır eklendi.")
+        return True
+    except Exception as e:
+        print(f"   ⚠️  Hata veya veri bulunamadı ({path}): {e}")
+        return False
     
-    # TODO 6: Hourly traffic verilerini Parquet'ten okuyup HBase'e yükle
-    # İpucu: row_key formatı: f"hour_{row.hour:02d}".encode('utf-8')
-    # İpucu: Kolonlar: traffic:hour, traffic:request_count, traffic:avg_response_time
-    pass
+  
+  
 
 def load_top_users(spark, connection, config):
     """En çok istek yapan kullanıcıları HBase'e yükle"""
@@ -218,26 +318,60 @@ def load_top_users(spark, connection, config):
     path = f"{base_path}/top_users"
     
     print(f"\n📊 {table_name} yükleniyor...")
+    try:
+        df = spark.read.parquet(path)
+        table = connection.table(table_name)
+        
+       
+        rows = df.collect()
+        
+        with table.batch() as batch:
+            for idx, row in enumerate(rows):
+               
+                rank = idx + 1
+                row_key = f"user_{row.user_id}".encode('utf-8')
+                
+                batch.put(row_key, {
+                    b'user:user_id': str(row.user_id).encode('utf-8'),
+                    b'user:request_count': str(row.request_count).encode('utf-8'),
+                    b'user:rank': str(rank).encode('utf-8')
+                })
+                
+        print(f"   ✅ {len(rows)} satır eklendi.")
+        return True
+    except Exception as e:
+        print(f"   ⚠️  Hata veya veri bulunamadı ({path}): {e}")
+        return False
     
-    # TODO 7: Top users verilerini Parquet'ten okuyup HBase'e yükle
-    # İpucu: row_key formatı: f"user_{row.user_id}".encode('utf-8')
-    # İpucu: Kolonlar: user:user_id, user:request_count, user:rank
-    # İpucu: enumerate() kullanarak rank değerini (idx + 1) olarak hesapla
-    pass
+    
+ 
 
 def show_sample_data(connection, config):
     """HBase tablolarından örnek veri göster"""
     print(f"\n{'='*60}")
     print("📋 HBase Tablolarından Örnek Veri")
     print(f"{'='*60}")
+    try:
+        for table_name in config.TABLES.keys():
+            print(f"\n--- Tablo: {table_name} ---")
+            table = connection.table(table_name)
+            
+            # İlk 3 kaydı getir
+            count = 0
+            for key, data in table.scan(limit=3):
+                row_key = key.decode('utf-8')
+                print(f"Key: {row_key}")
+                for col, val in data.items():
+                    print(f"  {col.decode('utf-8')}: {val.decode('utf-8')}")
+                count += 1
+            
+            if count == 0:
+                print("  (Tablo boş)")
+                
+    except Exception as e:
+        print(f"❌ Örnek veri gösterilirken hata: {e}")
     
-    # TODO 8: HBase tablolarından örnek veri oku ve göster
-    # İpucu: config.TABLES.keys() ile tablo isimlerini döngüyle gez
-    # İpucu: connection.table(table_name) ile tabloyu aç
-    # İpucu: table.scan(limit=3) ile ilk 3 satırı taramak için iterator al
-    # İpucu: Her satırda key ve data var, data bir sözlük (kolon:değer)
-    # İpucu: .decode('utf-8') ile byte'ları stringe çevir
-    pass
+   
 
 # ====================================
 # Main Execution
@@ -255,22 +389,22 @@ def main():
     connection = connect_to_hbase(config)
     
     try:
-        # TODO Fonksiyonları tamaladıktan sonra aşağıdaki yorumları kaldırın
-        # Not: Temiz başlamak için var olan tabloları silmek isterseniz aşağıdaki satırı açın
-        # delete_tables(connection, config)
+        # Var olan tabloları sil
+        delete_tables(connection, config)
     
         # Tabloları oluştur
-        #create_tables(connection, config)
+        create_tables(connection, config)
         
         # Spark oturumu oluştur
-        #print(f"\nDepolama Tipi: {config.STORAGE_TYPE.upper()}")
-        #spark = create_spark_session(config)
+        print(f"\nDepolama Tipi: {config.STORAGE_TYPE.upper()}")
+        spark = create_spark_session(config)
         
         # Veriyi yükle ve ekle
-        #load_and_insert_data(spark, connection, config)
+        load_and_insert_data(spark, connection, config)
         
         # Örnek veri göster
         show_sample_data(connection, config)
+        
 
     
         # Var olan tabloları listele
