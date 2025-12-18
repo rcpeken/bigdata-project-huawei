@@ -1,11 +1,11 @@
 
-## Takım Adı: <!-- Takım adınızı buraya yazın -->
+## Takım Adı:   <!-- Data-X -->
 
 ### Takım Üyeleri
-- <!-- Üye 1 adı -->
-- <!-- Üye 2 adı -->
-- <!-- Üye 3 adı -->
-- <!-- Üye 4 adı -->
+- <!-- Recep EKEN -->
+- <!-- Tuğçe ÇATAK -->
+- <!-- Şevval KESKİN -->
+- <!-- Özlem ÖZEN -->
 
 # Performans ve Analiz Raporu
 
@@ -15,14 +15,22 @@ Bu dosya, ödevinizin raporunu oluşturmanız için bir şablondur. Aşağıdaki
 
 ## 1. Depolama Sistemi Seçimi
 
-| Alan                      | Açıklama |
-|---------------------------|----------|
-| **Seçtiğim Depolama Sistemi** | <!-- HDFS veya MinIO --> |
-| **Gerekçem**              | <!-- Neden bu sistemi seçtiğinizi yazın --> |
-| **Kurulum Notları**       | <!-- Kurulumda yaşadığınız sorunlar ve çözümler --> |
-| **Erişilebilirlik Testi** | <!-- Dosyaların erişimini nasıl doğruladınız? --> |
+| Alan                          |  Açıklama                                                                                                  
+--------------------------------|---------------------------------------------------------------------------------------------------------------------------------------|
+| **Seçtiğim Depolama Sistemi** | HDFS (Hadoop Distributed File System)                                                                                            |
+| **Gerekçem**                  | Büyük hacimli log verilerinin (5 milyon kayıt) dağıtık ortamda güvenli ve ölçeklenebilir şekilde saklanması için tercih edilmiştir. Spark ile doğal entegrasyonu sayesinde analitik sorgular yüksek performansla çalıştırılabilmiştir.                                                                    |
+| **Kurulum Notları**           | Docker ortamında Namenode ve Datanode servisleri kurulmuştur. Başlangıçta `namenode` host adı çözümlenemediği için Spark container’ı ile HDFS container’larının aynı Docker ağına bağlanması gerekmiştir. Ayrıca 9000 portu çakışması yaşanmış ve container’lar yeniden başlatılarak sorun giderilmiştir. |
+| **Erişilebilirlik Testi**     | Spark üzerinden `hdfs://namenode:9000/logs/raw/*.json` yolu kullanılarak veriler okunmuş, analiz sonuçları `analytics/results` dizinine Parquet formatında başarıyla yazılmıştır. Sonuçlar Spark ile tekrar okunarak doğrulanmıştır.   
 
----
+
+
+| Alan                          | Açıklama
+--------------------------------|---------------------------------------------------------------------------------------------------------------------------------------|
+| **Seçtiğim Depolama Sistemi** | MinIO (S3 uyumlu nesne depolama)                                       |
+| **Gerekçem**                  | Nesne tabanlı depolama mimarisini deneyimlemek ve S3 uyumlu sistemlerin Spark ile entegrasyonunu gözlemlemek amacıyla kullanılmıştır. JSON, Parquet ve ORC formatlarının nesne depolamada performansı karşılaştırılmıştır.                                            |
+| **Kurulum Notları**           | Docker üzerinde MinIO servisi kurulmuştur. İlk aşamada HDFS Namenode ile 9000 portu çakışması yaşanmış, MinIO için farklı port kullanılarak problem çözülmüştür. Spark tarafında `hadoop-aws` ve `aws-java-sdk` bağımlılıkları eklenerek S3A bağlantısı sağlanmıştır. |
+| **Erişilebilirlik Testi**     | Spark üzerinden `s3a://logs/raw/*.json` yolu ile veriler başarıyla okunmuş, Parquet ve ORC çıktıları MinIO bucket’larına yazılmıştır. MinIO web arayüzü üzerinden dosyalar görüntülenerek erişim doğrulanmıştır.                                                      |
+
 
 ## 2. Spark Analiz Sonuçları
 
@@ -364,16 +372,35 @@ Sorun1: HBase tabloları henüz doluyken Dashboard açıldığında AttributeErr
 
 Sorun2: Veri yükleme aşamasında java.net.UnknownHostException: namenode hatası alındı.
 
+Sorun3:
+MinIO ve HDFS servisleri aynı anda çalıştırılırken Docker üzerinde 9000 port çakışması yaşandı ve MinIO servisi başlatılamadı.
+
+Sorun4:
+Spark üzerinden HDFS’e erişilmeye çalışıldığında java.net.UnknownHostException: namenode hatası alındı.
+
+
 - Nasıl çözdüğünüzü ve öğrendiklerinizi yazın
 Çözüm1: Veri çekme fonksiyonlarına try-except blokları eklendi. Veri yoksa hata vermek yerine boş bir DataFrame döndürülmesi sağlanarak Dashboard'un çökmesi engellendi
 
 Çözüm2:  Python scriptinin çalıştığı ortamın, HDFS konteynerine  ağ üzerinden erişemediği tespit edildi.Docker Compose ile namenode, datanode yeniden başlatıldı ve ağ bağlantısı doğrulandıktan sonra işlem tekrarlandı.
+
+Çözüm3:
+9000 portunun HDFS NameNode tarafından kullanıldığı tespit edildi. MinIO için farklı bir port atanarak port çakışması giderildi ve Spark–MinIO bağlantı ayarları güncellendi.
+
+Çözüm4:
+Spark ortamının HDFS servislerinin bulunduğu Docker ağına dahil olmadığı belirlendi. Docker Compose ile namenode ve datanode servisleri yeniden başlatıldı, ağ bağlantıları doğrulandıktan sonra Spark HDFS’e başarıyla bağlandı.
 ---
 
 ## 8. Ekstra Analizler ve Bonuslar
 
 - Eklediğiniz ekstra analizler veya karşılaştırmalar
+
+Ekstra1: Endpoint bazında analizlerde sadece ortalama ve %95 yüzdelik değil; median (%50), %99 yüzdelik, minimum ve maksimum yanıt süreleri de hesaplanarak performans dağılımı detaylı şekilde incelendi.
+
+
 - Bonus puan için yaptığınız ek çalışmalar
+
+Bonus1: HDFS ve MinIO birlikte kullanılarak çoklu depolama mimarisi kuruldu.
 
 ---
 
