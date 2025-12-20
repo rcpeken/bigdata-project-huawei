@@ -293,7 +293,7 @@ Broadcast Join Süresi              : 0.6583 sn
 - Satır anahtarı yapısı ve kolon aileleri hakkında kısa açıklama:
 
 Tasarımımız, Spark'tan gelen analiz sonuçlarını sorgu verimliliğini artırmak amacıyla boyutlara göre ayırır.
-Satır Anahtarı (Row Key) Amacı: En kritik sorgu boyutuna (Endpoint, Servis, Saat veya Kullanıcı ID) göre belirlenir. HBase'in ilgili verileri disk üzerinde sıralı tutmasını sağlayarak hızlı okuma (Point Reads) işlemlerini optimize eder.
+Satır Anahtarı  Amacı: En kritik sorgu boyutuna (Endpoint, Servis, Saat veya Kullanıcı ID) göre belirlenir. HBase'in ilgili verileri disk üzerinde sıralı tutmasını sağlayarak hızlı okuma (Point Reads) işlemlerini optimize eder.
 
 1. response_metrics Tablosu:
 Row Key: endpoint (Örn: endpoint_00001)
@@ -321,7 +321,7 @@ Row Key: user_id (Örn: user_105, user_999)
 Amaç: Belirli bir kullanıcının aktivitesini bulmak.
 Mantık: Kullanıcı ID'leri benzersizdir (Unique). Eğer "En çok istek atan kullanıcılar kim?" listesini Spark'ta hazırlayıp buraya yazarsak, anahtarın User ID olması, ileride "User 105 ne yapmış?" diye sorguladığımızda nokta atışı yapmamızı sağlar.
 
-Kolon Aileleri (CF) Amacı: Birbiriyle ilişkili sütun gruplarını ayırarak disk yerleşimini düzenler ve okuma maliyetini düşürür.
+Kolon Aileleri  Amacı: Birbiriyle ilişkili sütun gruplarını ayırarak disk yerleşimini düzenler ve okuma maliyetini düşürür.
 1. Tablo: response_metrics
 Kolon Ailesi: metrics
 İçindeki Veriler: request_count, avg_response_time, median, p95, p99.
