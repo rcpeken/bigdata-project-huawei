@@ -291,11 +291,63 @@ Broadcast Join Süresi              : 0.6583 sn
 ## 5. HBase Tablo Tasarımı
 
 - Satır anahtarı yapısı ve kolon aileleri hakkında kısa açıklama:
-Tasarımımız, Spark'tan gelen analiz sonuçlarını sorgu verimliliğini artırmak amacıyla boyutlara göre ayırır.
-Satır Anahtarı (Row Key) Amacı: En kritik sorgu boyutuna (Endpoint, Servis, Saat veya Kullanıcı ID) göre belirlenir. HBase'in ilgili verileri disk üzerinde sıralı tutmasını sağlayarak hızlı okuma (Point Reads) işlemlerini optimize eder.
-Kolon Aileleri (CF) Amacı: Birbiriyle ilişkili sütun gruplarını ayırarak disk yerleşimini düzenler ve okuma maliyetini düşürür.
 
-- Veri yükleme adımlarınız:
+Tasarımımız, Spark'tan gelen analiz sonuçlarını sorgu verimliliğini artırmak amacıyla boyutlara göre ayırır.
+Satır Anahtarı  Amacı: En kritik sorgu boyutuna (Endpoint, Servis, Saat veya Kullanıcı ID) göre belirlenir. HBase'in ilgili verileri disk üzerinde sıralı tutmasını sağlayarak hızlı okuma (Point Reads) işlemlerini optimize eder.
+
+1. response_metrics Tablosu:
+Row Key: endpoint (Örn: endpoint_00001)
+Amaç: "Hangi endpoint yavaş çalışıyor?" veya "Endpoint 1'in performansı nasıl?" sorusuna anında cevap vermek.
+Mantık: Biz bu tabloda her endpoint için tek bir özet satırı tutuyoruz. Anahtar olarak endpoint adını (veya ID'sini) verdiğimizde, Spark veya API get('endpoint_00001') diyerek mili saniyeler içinde o veriyi çekebilir.
+
+2. service_errors Tablosu:
+Row Key: service (Örn: auth-service, payment-service)
+Amaç: Servis bazlı sağlık durumunu görmek.
+Mantık: Bir dashboard yaptığını düşünelim; "Auth servisi çöküyor mu?" diye bakılır. Anahtar direkt servis adı olduğu için, HBase milyonlarca satırın arasından auth-service ismini eliyle koymuş gibi bulur. İsimler (String) burada doğal bir benzersiz kimliktir.
+
+3. region_traffic Tablosu:
+Row Key: region (Örn: us-east, eu-west)
+Amaç: Coğrafi analiz yapmak.
+Mantık: Veriler Spark tarafında zaten bölgeye göre gruplandı (aggregate edildi). HBase'e yazarken her bölge için tek bir satır yazıyoruz. "Amerika bölgesinin verisini getir" dediğimizde get('us-east') komutuyla doğrudan o satıra ulaşırız.
+
+4. hourly_traffic Tablosu:
+Row Key: hour (Örn: hour_00, hour_14)
+Amaç: Zaman serisi analizi yapmak ve grafiği sırayla çizdirmek.
+Sıralama Avantajı: HBase veriyi anahtara göre sıralı tutar. hour_00, hour_01, hour_02... şeklinde anahtar verirsek, veriyi çekerken saatleri karışık değil, kronolojik sırayla alırız. Bu da çizgi grafiği çizerken işimizi çok kolaylaştırır.
+Not: Ham veride sadece saat kullanmak "Hotspotting" (tek sunucuya yük binmesi) yapar ama biz burada özetlenmiş (aggregate) veri tuttuğumuz için (günde sadece 24 satır), bu anahtar en performanslı ve okunaklı yöntemdir.
+
+5. top_users Tablosu:
+Row Key: user_id (Örn: user_105, user_999)
+Amaç: Belirli bir kullanıcının aktivitesini bulmak.
+Mantık: Kullanıcı ID'leri benzersizdir (Unique). Eğer "En çok istek atan kullanıcılar kim?" listesini Spark'ta hazırlayıp buraya yazarsak, anahtarın User ID olması, ileride "User 105 ne yapmış?" diye sorguladığımızda nokta atışı yapmamızı sağlar.
+
+Kolon Aileleri  Amacı: Birbiriyle ilişkili sütun gruplarını ayırarak disk yerleşimini düzenler ve okuma maliyetini düşürür.
+1. Tablo: response_metrics
+Kolon Ailesi: metrics
+İçindeki Veriler: request_count, avg_response_time, median, p95, p99.
+Ne İşe Yarıyor: Bu aile, Performans Ölçümlerini bir arada tutar.
+
+2. Tablo: service_errors
+Kolon Ailesi: stats (İstatistikler)
+İçindeki Veriler: total_requests, error_count, warn_count, oranlar.
+Ne İşe Yarıyor: Bu aile, Sağlık Durumu İstatistiklerini saklar.
+
+3. Tablo: region_traffic
+Kolon Ailesi: traffic
+İçindeki Veriler: request_count, avg_response_time (Bölge bazlı).
+Ne İşe Yarıyor: Bu aile, Coğrafi Yük Bilgisini tutar.
+
+4. Tablo: hourly_traffic
+Kolon Ailesi: traffic
+İçindeki Veriler: request_count, avg_response_time (Saat bazlı).
+Ne İşe Yarıyor: Bu aile, Zaman Serisi (Time-Series) Akışını tutar.
+
+5. Tablo: top_users
+Kolon Ailesi: user
+İçindeki Veriler: request_count, user_id.
+Ne İşe Yarıyor: Bu aile, Kullanıcı Profil/Aktivite Verisini saklar.
+
+- Veri yükleme adımları:
 Veri yükleme işlemi (hbase/load_data.py), HDFS'teki (Dağıtık Dosya Sistemi) işlenmiş Spark sonuçlarını alıp HBase tablolarına toplu olarak aktarır.
 
 1.Bağlantı Kurulumu: hbase konteynerine HappyBase üzerinden bağlantı kurulur.
@@ -317,7 +369,6 @@ Veri yükleme işlemi (hbase/load_data.py), HDFS'teki (Dağıtık Dosya Sistemi)
 | Belirli bir saat aralığındaki tüm trafiği listeleme. | hourly\_traffic    | Sıralı Tarama                      | `table.scan(row_start=b'hour_14', row_stop=b'hour_16')` |
 +-----------------+--------------------+--------------------+---------------------------------------------------------------------------------------------------+---------------------------
 
----
 
 ## 6. Dashboard ve Görselleştirme
 
