@@ -468,14 +468,16 @@ Bonus4: Sol menüye "Veriyi Yenile" butonu eklenmiştir. Bu buton, uygulamanın 
 ## 9. Sonuç ve Değerlendirme
 
 - Proje boyunca öğrendikleriniz
+Bu projede  veri hattının görselleştirme kısmı  olan Dashboard kısmını geliştirmek benim için öğretici oldu. Başta sadece grafik çizmek gibi düşünsem de arkada çalışan HDFS, Spark ve HBase mimarisini anlamadan iyi bir dashboard yapılamayacağını  gördüm.  Sadece ortalama değerlere bakmanın yanıltıcı olabileceğini, P95 gibi analizlerle kullanıcıların yaşadığı anlık yavaşlamaları tespit etmenin sistemi anlamak için önemli olduğunu fark ettim. Ayrıca veriyi sadece göstermek değil CSV İndir butonu gibi özelliklerle veriyi kullanıcıya sunmanın da kullanıcı deneyimi açısından işlerini kolaylaştırdığını düşünüyorum.
 - Kendi yorumunuz ve önerileriniz
-
+ Öneri olarak klasik ama olması gereken olarak düşündüğüm  dashboard şu an herkese açık  bir login ekranı eklemek güvenliği artırabilir. İlk defa böyle bir projede yer almak  hem kodlama pratiği hem de büyük veri dünyasının nasıl işlediğini  görmek benim için  bir deneyim oldu.
 ---
 
 ## 10. Kaynaklar
 
 - Kullandığınız dokümantasyon, makale veya web siteleri
-
+ Dashboard=https://docs.streamlit.io/develop/api-reference/layout
+           https://happybase.readthedocs.io
 ---
 
 
