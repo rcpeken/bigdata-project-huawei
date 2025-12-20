@@ -447,25 +447,37 @@ Spark ortamının HDFS servislerinin bulunduğu Docker ağına dahil olmadığı
 - Eklediğiniz ekstra analizler veya karşılaştırmalar
 
 Ekstra1: Endpoint bazında analizlerde sadece ortalama ve %95 yüzdelik değil; median (%50), %99 yüzdelik, minimum ve maksimum yanıt süreleri de hesaplanarak performans dağılımı detaylı şekilde incelendi.
+Ekstra2: Sadece ortalama yanıt sürelerine bakmak, sistem performansındaki uç değerleri  gizleyebilir. Bu nedenle Spark tarafında 95. ve 99. yüzdelik dilimler hesaplanmış ve Dashboard'da karşılaştırmalı çizgi grafik olarak sunulmuştur. 
+
+Ekstra3: Log verileri user_id bazında gruplandırılarak sisteme en çok yük bindiren kullanıcılar tespit edilmiştir. 
+
+Ekstra4: Hata analizleri sadece genel oranlarla sınırlı kalmamış, servis bazlı  ve HTTP durum kodu bazlı olarak kırılımlara ayrılmıştır. Bu sayede hangi servisin  daha fazla hata ürettiği görselleştirilmiştir.
 
 
 - Bonus puan için yaptığınız ek çalışmalar
 
 Bonus1: HDFS ve MinIO birlikte kullanılarak çoklu depolama mimarisi kuruldu.
+Bonus2: Dashboard'a eklenen Ham Veri İnceleyici modülü sayesinde, HBase tabloları filtrelenip görüntülenebilmekte ve "CSV Olarak İndir" butonu ile dışa aktarılabilmektedir.
+Bonus3: Dashboard'un giriş sayfasıda, teknik detayları bilmeyen kişilerin sistemin genelini  anlayabilmesi için özet KPI kartları eklenmiştir.
+Bonus4: Sol menüye "Veriyi Yenile" butonu eklenmiştir. Bu buton, uygulamanın önbelleğini temizleyerek HBase'e yeni düşen verilerin  dashboarda anında yansımasını sağlar.
+
+
 
 ---
 
 ## 9. Sonuç ve Değerlendirme
 
 - Proje boyunca öğrendikleriniz
+Bu projede  veri hattının görselleştirme kısmı  olan Dashboard kısmını geliştirmek benim için öğretici oldu. Başta sadece grafik çizmek gibi düşünsem de arkada çalışan HDFS, Spark ve HBase mimarisini anlamadan iyi bir dashboard yapılamayacağını  gördüm.  Sadece ortalama değerlere bakmanın yanıltıcı olabileceğini, P95 gibi analizlerle kullanıcıların yaşadığı anlık yavaşlamaları tespit etmenin sistemi anlamak için önemli olduğunu fark ettim. Ayrıca veriyi sadece göstermek değil CSV İndir butonu gibi özelliklerle veriyi kullanıcıya sunmanın da kullanıcı deneyimi açısından işlerini kolaylaştırdığını düşünüyorum.
 - Kendi yorumunuz ve önerileriniz
-
+ Öneri olarak klasik ama olması gereken olarak düşündüğüm  dashboard şu an herkese açık  bir login ekranı eklemek güvenliği artırabilir. İlk defa böyle bir projede yer almak  hem kodlama pratiği hem de büyük veri dünyasının nasıl işlediğini  görmek benim için  bir deneyim oldu.
 ---
 
 ## 10. Kaynaklar
 
 - Kullandığınız dokümantasyon, makale veya web siteleri
-
+ Dashboard=https://docs.streamlit.io/develop/api-reference/layout
+           https://happybase.readthedocs.io
 ---
 
 
