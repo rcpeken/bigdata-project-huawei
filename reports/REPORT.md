@@ -18,18 +18,18 @@ Bu dosya, ödevinizin raporunu oluşturmanız için bir şablondur. Aşağıdaki
 | Alan                          |  Açıklama                                                                                                  
 --------------------------------|---------------------------------------------------------------------------------------------------------------------------------------|
 | **Seçtiğim Depolama Sistemi** | HDFS (Hadoop Distributed File System)                                                                                            |
-| **Gerekçem**                  | Büyük hacimli log verilerinin (5 milyon kayıt) dağıtık ortamda güvenli ve ölçeklenebilir şekilde saklanması için tercih edilmiştir. Spark ile doğal entegrasyonu sayesinde analitik sorgular yüksek performansla çalıştırılabilmiştir.                                                                    |
-| **Kurulum Notları**           | Docker ortamında Namenode ve Datanode servisleri kurulmuştur. Başlangıçta `namenode` host adı çözümlenemediği için Spark container’ı ile HDFS container’larının aynı Docker ağına bağlanması gerekmiştir. Ayrıca 9000 portu çakışması yaşanmış ve container’lar yeniden başlatılarak sorun giderilmiştir. |
-| **Erişilebilirlik Testi**     | Spark üzerinden `hdfs://namenode:9000/logs/raw/*.json` yolu kullanılarak veriler okunmuş, analiz sonuçları `analytics/results` dizinine Parquet formatında başarıyla yazılmıştır. Sonuçlar Spark ile tekrar okunarak doğrulanmıştır.   
+| **Gerekçem**                  | Büyük hacimli log veriler (5 milyon kayıt) dağıtık ortamda güvenli ve ölçeklenebilir şekilde saklanılabiliyor. Apache Spark ile doğal entegrasyonu sayesinde analitik sorgular yüksek performansla çalıştırılabiliyor.                                                                    |
+| **Kurulum Notları**           | Bir sorun yaşanmamıştır. |
+| **Erişilebilirlik Testi**     | Hem docker exec namenode hdfs dfs -ls /logs/raw komutu ile hem de Namenode UI ile dosyaların başarıyla yüklendiğini doğruladım.   
 
 
 
 | Alan                          | Açıklama
 --------------------------------|---------------------------------------------------------------------------------------------------------------------------------------|
-| **Seçtiğim Depolama Sistemi** | MinIO (S3 uyumlu nesne depolama)                                       |
-| **Gerekçem**                  | Nesne tabanlı depolama mimarisini deneyimlemek ve S3 uyumlu sistemlerin Spark ile entegrasyonunu gözlemlemek amacıyla kullanılmıştır. JSON, Parquet ve ORC formatlarının nesne depolamada performansı karşılaştırılmıştır.                                            |
-| **Kurulum Notları**           | Docker üzerinde MinIO servisi kurulmuştur. İlk aşamada HDFS Namenode ile 9000 portu çakışması yaşanmış, MinIO için farklı port kullanılarak problem çözülmüştür. Spark tarafında `hadoop-aws` ve `aws-java-sdk` bağımlılıkları eklenerek S3A bağlantısı sağlanmıştır. |
-| **Erişilebilirlik Testi**     | Spark üzerinden `s3a://logs/raw/*.json` yolu ile veriler başarıyla okunmuş, Parquet ve ORC çıktıları MinIO bucket’larına yazılmıştır. MinIO web arayüzü üzerinden dosyalar görüntülenerek erişim doğrulanmıştır.                                                      |
+| **Seçtiğim Depolama Sistemi** | MinIO                                       |
+| **Gerekçem**                  | Veriler S3 uyumlu, hafif ve yüksek performanslı bir ortamda saklanabiliyor. Container tabanlı ortamlara uyumlu ve Parquet/ORC gibi sütun tabanlı dosya formatlarını doğrudan destekliyor.                                             |
+| **Kurulum Notları**           | Bir sorun yaşanmamıştır. HDFS zaten docker compose -f docker-compose-hdfs.yml stop komutu ile önceden durdurulup MinIO kurulumu yapılmıştır. Çakışma olsaydı bile yine bu komutu çalıştırarak çözüm bulurdum. |
+| **Erişilebilirlik Testi**     | docker exec minio-client1 mc ls myminio komutu ile dosyaların başarıyla yüklendiğini doğruladım. Ayrıca docker exec minio-client1 mc stat myminio/logs/logs_***.json (logs_000.json, logs_001.json gibi) şeklinde komutlar yazarak nesnelerin bazı bilgileri de görüntüledim.                                                      |
 
 
 ## 2. Spark Analiz Sonuçları
@@ -468,6 +468,8 @@ Bonus4: Sol menüye "Veriyi Yenile" butonu eklenmiştir. Bu buton, uygulamanın 
 ## 9. Sonuç ve Değerlendirme
 
 - Proje boyunca öğrendikleriniz
+
+HDFS ve MinIO depolamalarını daha önce kullanmamıştım. Bu yüzden zaten çoğu görevim baştan sona benim için oldukça öğretici oldu. 
 Bu projede  veri hattının görselleştirme kısmı  olan Dashboard kısmını geliştirmek benim için öğretici oldu. Başta sadece grafik çizmek gibi düşünsem de arkada çalışan HDFS, Spark ve HBase mimarisini anlamadan iyi bir dashboard yapılamayacağını  gördüm.  Sadece ortalama değerlere bakmanın yanıltıcı olabileceğini, P95 gibi analizlerle kullanıcıların yaşadığı anlık yavaşlamaları tespit etmenin sistemi anlamak için önemli olduğunu fark ettim. Ayrıca veriyi sadece göstermek değil CSV İndir butonu gibi özelliklerle veriyi kullanıcıya sunmanın da kullanıcı deneyimi açısından işlerini kolaylaştırdığını düşünüyorum.
 - Kendi yorumunuz ve önerileriniz
  Öneri olarak klasik ama olması gereken olarak düşündüğüm  dashboard şu an herkese açık  bir login ekranı eklemek güvenliği artırabilir. İlk defa böyle bir projede yer almak  hem kodlama pratiği hem de büyük veri dünyasının nasıl işlediğini  görmek benim için  bir deneyim oldu.
@@ -476,8 +478,16 @@ Bu projede  veri hattının görselleştirme kısmı  olan Dashboard kısmını 
 ## 10. Kaynaklar
 
 - Kullandığınız dokümantasyon, makale veya web siteleri
+Adım 1 için;
+makedirs metodunun nasıl kullanıldığını anlamak için: https://www.tutorialspoint.com/python/os_makedirs.htm
+MinIO:
+https://www.youtube.com/watch?v=m3nD4byVxg0
+https://www.youtube.com/watch?v=To0nHxt0osI
+https://www.youtube.com/watch?v=Qe6IzYVTBIg
+
  Dashboard=https://docs.streamlit.io/develop/api-reference/layout
            https://happybase.readthedocs.io
+          
 ---
 
 
