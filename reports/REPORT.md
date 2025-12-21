@@ -471,8 +471,17 @@ Bonus4: Sol menüye "Veriyi Yenile" butonu eklenmiştir. Bu buton, uygulamanın 
 
 HDFS ve MinIO depolamalarını daha önce kullanmamıştım. Bu yüzden zaten çoğu görevim baştan sona benim için oldukça öğretici oldu. 
 Bu projede  veri hattının görselleştirme kısmı  olan Dashboard kısmını geliştirmek benim için öğretici oldu. Başta sadece grafik çizmek gibi düşünsem de arkada çalışan HDFS, Spark ve HBase mimarisini anlamadan iyi bir dashboard yapılamayacağını  gördüm.  Sadece ortalama değerlere bakmanın yanıltıcı olabileceğini, P95 gibi analizlerle kullanıcıların yaşadığı anlık yavaşlamaları tespit etmenin sistemi anlamak için önemli olduğunu fark ettim. Ayrıca veriyi sadece göstermek değil CSV İndir butonu gibi özelliklerle veriyi kullanıcıya sunmanın da kullanıcı deneyimi açısından işlerini kolaylaştırdığını düşünüyorum.
+
+5.Adım-Hbase Depolama:
+-İlişkisel veritabanlarından farklı olarak, HBase'de performansın tamamen Row Key (Satır Anahtarı) tasarımına bağlı olduğunu öğrendim.Veriye hızlı erişim sağlamak için anahtarların, sorgulama desenlerine göre seçilmesi gerektiğini deneyimledim.
+-HBase'in verileri disk üzerinde Kolon Aileleri bazında gruplayarak sakladığı anladım.Birlikte erişilmesi gereken verilerin aynı kolon ailesinde tutulmasının, disk okuma performansını nasıl artırdığı ve veri sıkıştırma/temizleme politikalarının tablo geneline değil, aile bazında uygulandığını öğrendim.
+
+
 - Kendi yorumunuz ve önerileriniz
  Öneri olarak klasik ama olması gereken olarak düşündüğüm  dashboard şu an herkese açık  bir login ekranı eklemek güvenliği artırabilir. İlk defa böyle bir projede yer almak  hem kodlama pratiği hem de büyük veri dünyasının nasıl işlediğini  görmek benim için  bir deneyim oldu.
+5.Adım-Hbase Depolama:
+-Bu proje, teorik bilgilerimi pratiğe dökmemi sağlayan önemli bir deneyim oldu. Özellikle HBase'de doğru 'Row Key' tasarımının performansı ne kadar etkilediğini uygulamalı olarak gördüm. Yazılım geliştirmemin sadece kod yazmaktan ibaret olmadığını; Docker, ağ ayarları ve sürüm uyumlulukları gibi altyapı unsurlarının da sürecin ayrılmaz bir parçası olduğunu kavradım. Karşılaştığım teknik sorunlar ise hata ayıklama yeteneklerimi geliştirdi.
+-Öneri:Proje şu an yerel bilgisayarımızda başarılı bir şekilde çalışıyor. İleride bu yapının tek bir makine yerine bir sunucu kümesine taşınması, sistemin gerçek performansını ve hızını görmek açısından daha faydalı olacaktır.
 ---
 
 ## 10. Kaynaklar
