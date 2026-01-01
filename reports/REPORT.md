@@ -483,6 +483,7 @@ Spark ortamının HDFS servislerinin bulunduğu Docker ağına dahil olmadığı
 - Eklediğiniz ekstra analizler veya karşılaştırmalar
 
 Ekstra1: Endpoint bazında analizlerde sadece ortalama ve %95 yüzdelik değil; median (%50), %99 yüzdelik, minimum ve maksimum yanıt süreleri de hesaplanarak performans dağılımı detaylı şekilde incelendi.
+
 Ekstra2: Sadece ortalama yanıt sürelerine bakmak, sistem performansındaki uç değerleri  gizleyebilir. Bu nedenle Spark tarafında 95. ve 99. yüzdelik dilimler hesaplanmış ve Dashboard'da karşılaştırmalı çizgi grafik olarak sunulmuştur. 
 
 Ekstra3: Log verileri user_id bazında gruplandırılarak sisteme en çok yük bindiren kullanıcılar tespit edilmiştir. 
