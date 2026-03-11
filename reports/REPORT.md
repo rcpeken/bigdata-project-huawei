@@ -158,35 +158,54 @@ Bloom Filter klasik filtreleme hızını geçemedi (0.79x speedup).
 
 
 🔍 BLOOM FILTER OPTİMİZASYONU
-============================================================
 
 1. Bloom Filter oluşturuluyor ve user_id'ler ekleniyor...
+   
 ➡ Toplam farklı user_id sayısı      : 1000
+
 ➡ Bloom Filter oluşturma süresi    : 1.6722 sn
+
 ➡ Bloom Filter bit boyutu         : 1,000,000 bit (~122.07 KB)
+
 ➡ Set edilen bit sayısı           : 2,996
+
 ➡ Doldurma oranı (fill_ratio)     : 0.30%
 
-2. Bloom Filter üyelik testleri...
+3. Bloom Filter üyelik testleri...
+   
 user_id=    1 -> Bloom: True , Gerçek: True   [✅ Doğru Pozitif]
+
 user_id=    5 -> Bloom: True , Gerçek: True   [✅ Doğru Pozitif]
+
 user_id=   10 -> Bloom: True , Gerçek: True   [✅ Doğru Pozitif]
+
 user_id=   25 -> Bloom: True , Gerçek: True   [✅ Doğru Pozitif]
+
 user_id=   50 -> Bloom: True , Gerçek: True   [✅ Doğru Pozitif]
+
 user_id=  100 -> Bloom: True , Gerçek: True   [✅ Doğru Pozitif]
+
 user_id=  200 -> Bloom: True , Gerçek: True   [✅ Doğru Pozitif]
+
 user_id=  500 -> Bloom: True , Gerçek: True   [✅ Doğru Pozitif]
+
 user_id=  999 -> Bloom: True , Gerçek: True   [✅ Doğru Pozitif]
+
 user_id= 9999 -> Bloom: False, Gerçek: False  [✅ Doğru Negatif]
+
 user_id=10000 -> Bloom: False, Gerçek: False  [✅ Doğru Negatif]
+
 user_id=50000 -> Bloom: False, Gerçek: False  [✅ Doğru Negatif]
 
 ➡ Yanlış Pozitif Sayısı     : 0
 ➡ Yanlış Pozitif Oranı (≈) : 0.00%
 
 3. Performans Karşılaştırması: Standart Sorgu vs Bloom Filter Destekli Sorgu
+   
 ➡ Standart Sorgu Süresi           : 0.3244 sn (count=267381)
+
 ➡ Bloom Filter Destekli Sorgu     : 0.4116 sn (count=267381)
+
 ➡ Hızlanma Oranı (speedup)        : 0.79x
 
 
@@ -206,26 +225,38 @@ Veri setindeki bazı IP adresleri 192.168.1.xxx dışında olduğu için 1 yanl�
 
 
 🎯 BITSET OPTİMİZASYONU
-============================================================
 
 1. IP Bitset oluşturuluyor ve IP'ler ekleniyor...
+   
 ➡ Toplam farklı IP sayısı          : 200
+
 ➡ Bitset oluşturma süresi         : 0.5081 sn
+
 ➡ Slot sayısı (0-255)             : 256
+
 ➡ Kayıtlı IP sayısı               : 200
+
 ➡ Tahmini bellek kullanımı        : 256 byte (~0.25 KB)
 
-2. Bitset üyelik testleri...
+3. Bitset üyelik testleri...
 ip=192.168.1.1     -> Bitset: True , Gerçek: True  ✅
+
 ip=192.168.1.5     -> Bitset: True , Gerçek: True  ✅
+
 ip=192.168.1.10    -> Bitset: True , Gerçek: True  ✅
+
 ip=192.168.1.100   -> Bitset: True , Gerçek: True  ✅
+
 ip=192.168.1.200   -> Bitset: True , Gerçek: True  ✅
+
 ip=10.0.0.1        -> Bitset: True , Gerçek: False ❌ (Tutarsız!)
 
-3. Performans Karşılaştırması: Standart Filtre vs Bitset Destekli Sorgu
+4. Performans Karşılaştırması: Standart Filtre vs Bitset Destekli Sorgu
+   
 ➡ Standart Filtre Süresi          : 0.7916 sn
+
 ➡ Bitset Destekli Filtre Süresi   : 0.5833 sn
+
 ➡ Hızlanma Oranı (speedup)        : 1.36x
 
 
@@ -246,16 +277,15 @@ Spark, küçük tabloyu tüm nod’lara dağıtarak shuffle maliyetini ortadan k
 
 
 📡 BROADCAST JOIN OPTİMİZASYONU
-============================================================
 
 1. Servis Metadata Lookup Tablosu oluşturuluyor...
-
-|service          |description           |
-|-----------------|----------------------|
-|auth-service     |Authentication & Login|
-|order-service    |Order Management      |
-|payment-service  |Payment Gateway       |
-|inventory-service|Stock & Inventory     |
+   
+| service           | description           |
+|-------------------|-----------------------|
+| auth-service      | Authentication & Login|
+| order-service     | Order Management      |
+| payment-service   | Payment Gateway       |
+| inventory-service | Stock & Inventory     |
 
 
 2. Normal Join (Broadcast YOK)...
@@ -270,17 +300,26 @@ Spark, küçük tabloyu tüm nod’lara dağıtarak shuffle maliyetini ortadan k
 ⏱️  Toplam Çalışma Süresi: 27.94 saniye
 
 
+
 📊 ÖZET TABLO İÇİN METRİKLER
+
 Standart user_id sorgu süresi      : 0.3244 sn
+
 Bloom Filter ile user_id sorgusu   : 0.4116 sn
+
 Bloom Yanlış Pozitif Oranı (≈)     : 0.00%
+
 Bloom Bellek Kullanımı (≈)         : 122.07 KB
 
+
 Standart IP filtre süresi          : 0.7916 sn
+
 Bitset ile IP filtre süresi        : 0.5833 sn
+
 Bitset Bellek Kullanımı (≈)        : 0.2500 KB
 
 Normal Join Süresi                 : 2.0434 sn
+
 Broadcast Join Süresi              : 0.6583 sn
 
 ---
@@ -356,15 +395,13 @@ Veri yükleme işlemi (hbase/load_data.py), HDFS'teki (Dağıtık Dosya Sistemi)
 4.Toplu Yükleme (Batch Put): Veriler, performans için optimize edilmiş Row Key formatına dönüştürülür ve HappyBase'in table.batch().put() fonksiyonu kullanılarak tek bir ağ isteği ile toplu halde HBase'e yazılır. Bu, yüksek hacimli veri transferinde performansı kritik ölçüde artırır.
 
 - Sorgu örnekleri:
-+-------------------------------------------------------+------------------------+---------------------------------------------------------------------------------------------------------+---------------------------------------------------------------------------------------------------------------------------------------------------------------+--------------------------
+
 | Amaçlanan Sorgu                                      | Kullanılacak Tablo | Row Key Stratejisi                 | Örnek HappyBase Sorgusu (Mantıksal) |
-+-----------------+--------------------+--------------------+---------------------------------------------------------------------------------------------------+---------------------------
+|------------------------------------------------------|--------------------|------------------------------------|-------------------------------------|
 | Belirli bir Endpoint'in P95 yanıt süresini alma.     | response\_metrics  | Tam Row Key Eşleşmesi              | `table.row(b'endpoint_00002', columns=[b'metrics:p95_response_time'])` |
-+-----------------+--------------------+--------------------+---------------------------------------------------------------------------------------------------+---------------------------
 | Hata oranı en yüksek servisin metriklerini çekme.    | service\_errors    | Tam Row Key Eşleşmesi (Servis Adı) | `table.row(b'order-service', columns=[b'stats:error_rate'])` |
-+-----------------+--------------------+--------------------+---------------------------------------------------------------------------------------------------+---------------------------
 | Belirli bir saat aralığındaki tüm trafiği listeleme. | hourly\_traffic    | Sıralı Tarama                      | `table.scan(row_start=b'hour_14', row_stop=b'hour_16')` |
-+-----------------+--------------------+--------------------+---------------------------------------------------------------------------------------------------+---------------------------
+
 
 
 ## 6. Dashboard ve Görselleştirme
@@ -428,6 +465,7 @@ Spark üzerinden HDFS’e erişilmeye çalışıldığında java.net.UnknownHost
 
 
 - Nasıl çözdüğünüzü ve öğrendiklerinizi yazın
+  
 Çözüm1: Veri çekme fonksiyonlarına try-except blokları eklendi. Veri yoksa hata vermek yerine boş bir DataFrame döndürülmesi sağlanarak Dashboard'un çökmesi engellendi
 
 Çözüm2:  Python scriptinin çalıştığı ortamın, HDFS konteynerine  ağ üzerinden erişemediği tespit edildi.Docker Compose ile namenode, datanode yeniden başlatıldı ve ağ bağlantısı doğrulandıktan sonra işlem tekrarlandı.
@@ -437,6 +475,7 @@ Spark üzerinden HDFS’e erişilmeye çalışıldığında java.net.UnknownHost
 
 Çözüm4:
 Spark ortamının HDFS servislerinin bulunduğu Docker ağına dahil olmadığı belirlendi. Docker Compose ile namenode ve datanode servisleri yeniden başlatıldı, ağ bağlantıları doğrulandıktan sonra Spark HDFS’e başarıyla bağlandı.
+
 ---
 
 ## 8. Ekstra Analizler ve Bonuslar
@@ -444,6 +483,7 @@ Spark ortamının HDFS servislerinin bulunduğu Docker ağına dahil olmadığı
 - Eklediğiniz ekstra analizler veya karşılaştırmalar
 
 Ekstra1: Endpoint bazında analizlerde sadece ortalama ve %95 yüzdelik değil; median (%50), %99 yüzdelik, minimum ve maksimum yanıt süreleri de hesaplanarak performans dağılımı detaylı şekilde incelendi.
+
 Ekstra2: Sadece ortalama yanıt sürelerine bakmak, sistem performansındaki uç değerleri  gizleyebilir. Bu nedenle Spark tarafında 95. ve 99. yüzdelik dilimler hesaplanmış ve Dashboard'da karşılaştırmalı çizgi grafik olarak sunulmuştur. 
 
 Ekstra3: Log verileri user_id bazında gruplandırılarak sisteme en çok yük bindiren kullanıcılar tespit edilmiştir. 
@@ -467,32 +507,53 @@ Bonus4: Sol menüye "Veriyi Yenile" butonu eklenmiştir. Bu buton, uygulamanın 
 - Proje boyunca öğrendikleriniz
 
 HDFS ve MinIO depolamalarını daha önce kullanmamıştım. Bu yüzden zaten çoğu görevim baştan sona benim için oldukça öğretici oldu. 
+
 Bu projede  veri hattının görselleştirme kısmı  olan Dashboard kısmını geliştirmek benim için öğretici oldu. Başta sadece grafik çizmek gibi düşünsem de arkada çalışan HDFS, Spark ve HBase mimarisini anlamadan iyi bir dashboard yapılamayacağını  gördüm.  Sadece ortalama değerlere bakmanın yanıltıcı olabileceğini, P95 gibi analizlerle kullanıcıların yaşadığı anlık yavaşlamaları tespit etmenin sistemi anlamak için önemli olduğunu fark ettim. Ayrıca veriyi sadece göstermek değil CSV İndir butonu gibi özelliklerle veriyi kullanıcıya sunmanın da kullanıcı deneyimi açısından işlerini kolaylaştırdığını düşünüyorum.
 
 5.Adım-Hbase Depolama:
 -İlişkisel veritabanlarından farklı olarak, HBase'de performansın tamamen Row Key (Satır Anahtarı) tasarımına bağlı olduğunu öğrendim.Veriye hızlı erişim sağlamak için anahtarların, sorgulama desenlerine göre seçilmesi gerektiğini deneyimledim.
 -HBase'in verileri disk üzerinde Kolon Aileleri bazında gruplayarak sakladığı anladım.Birlikte erişilmesi gereken verilerin aynı kolon ailesinde tutulmasının, disk okuma performansını nasıl artırdığı ve veri sıkıştırma/temizleme politikalarının tablo geneline değil, aile bazında uygulandığını öğrendim.
 
+Bu proje sürecinde, log verileri üzerinden performans ve hata analizi yapmayı öğrendik. Ortalama değerlerin tek başına yeterli olmadığını, yüzdelik metriklerin sistem davranışını daha doğru yansıttığını gördük. Performans ve hata metriklerini birlikte değerlendirmenin, problemli endpoint ve servisleri tespit etmede önemli olduğunu öğrendik. Ayrıca WARN seviyesindeki logların, olası hatalar için erken uyarı niteliği taşıdığını ve analiz sürecinde dikkate alınması gerektiğini fark ettik.
 
 - Kendi yorumunuz ve önerileriniz
+  
  Öneri olarak klasik ama olması gereken olarak düşündüğüm  dashboard şu an herkese açık  bir login ekranı eklemek güvenliği artırabilir. İlk defa böyle bir projede yer almak  hem kodlama pratiği hem de büyük veri dünyasının nasıl işlediğini  görmek benim için  bir deneyim oldu.
 5.Adım-Hbase Depolama:
 -Bu proje, teorik bilgilerimi pratiğe dökmemi sağlayan önemli bir deneyim oldu. Özellikle HBase'de doğru 'Row Key' tasarımının performansı ne kadar etkilediğini uygulamalı olarak gördüm. Yazılım geliştirmemin sadece kod yazmaktan ibaret olmadığını; Docker, ağ ayarları ve sürüm uyumlulukları gibi altyapı unsurlarının da sürecin ayrılmaz bir parçası olduğunu kavradım. Karşılaştığım teknik sorunlar ise hata ayıklama yeteneklerimi geliştirdi.
 -Öneri:Proje şu an yerel bilgisayarımızda başarılı bir şekilde çalışıyor. İleride bu yapının tek bir makine yerine bir sunucu kümesine taşınması, sistemin gerçek performansını ve hızını görmek açısından daha faydalı olacaktır.
+
+Proje boyunca yaptığım analizler sonucunda, sistemdeki performans problemlerinin her yerde değil, daha çok belirli endpoint ve servislerde yoğunlaştığını fark ettim. Özellikle bazı endpointlerin hem yanıt sürelerinin daha yüksek olduğu hem de hata oranlarının diğerlerine göre fazla olduğu görülmektedir. Bu nedenle performans iyileştirme çalışmalarının bu endpointler ve servisler üzerinde yapılmasının daha verimli olacağını düşünüyorum
+Bunun yanında, bazı IP adresleri ve bölgelerden gelen istek sayılarının oldukça yüksek olduğu görülmektedir. Bu durum sistem üzerinde ekstra yük oluşturabilir. Bu yüzden gerçek bir sistemde bu tür durumlar için rate limiting, cache kullanımı veya ek güvenlik önlemleri alınmasının faydalı olacağını düşünüyorum.
+
+Genel olarak bu proje, büyük veri analizinde yalnızca veriyi işlemek değil, çıkan sonuçları doğru yorumlamanın ve sistem performansını bu sonuçlara göre değerlendirmenin ne kadar önemli olduğunu görmemi sağladı.
+
 ---
 
 ## 10. Kaynaklar
 
 - Kullandığınız dokümantasyon, makale veya web siteleri
-Adım 1 için;
-makedirs metodunun nasıl kullanıldığını anlamak için: https://www.tutorialspoint.com/python/os_makedirs.htm
-MinIO:
+
+https://www.tutorialspoint.com/python/os_makedirs.htm
+
 https://www.youtube.com/watch?v=m3nD4byVxg0
+
 https://www.youtube.com/watch?v=To0nHxt0osI
+
 https://www.youtube.com/watch?v=Qe6IzYVTBIg
 
- Dashboard=https://docs.streamlit.io/develop/api-reference/layout
-           https://happybase.readthedocs.io
+https://doc.hcs.huawei.com/productdesc/mrs/mrs_08_00071.html
+
+https://docs.streamlit.io/develop/api-reference/layout
+
+https://happybase.readthedocs.io
+
+https://spark.apache.org/
+
+https://stackoverflow.com/questions/69787453/big-data-analytics-using-spark
+
+https://www.geeksforgeeks.org/data-engineering/hadoop-hdfs-hadoop-distributed-file-system/
+           
           
 ---
 
