@@ -1,354 +1,480 @@
 
-# Dağıtık Log Analitik Pipeline - Bigdata Ödevi
+## Takım Adı:    Data-X 
 
-## 📚 Proje Genel Bakış
 
-Bu, baştan sona eksiksiz bir log analitik pipeline'ı kuracağınız uygulamalı bir büyük veri projesidir.
 
-### Mimari
+# Performans ve Analiz Raporu
 
-```
-[Log Üretici (Sağlandı)]
-      │
-      ▼
-[HDFS / MinIO] ← SİZİN SEÇİMİNİZ (Adım 1)
-      │
-      ▼
-[Apache Spark] ← Toplu Analiz (Adım 2)
-      │
-      ▼
-[HBase] ← Sonuçları Kaydet (Adım 3)
-      │
-      ▼
-[Dashboard] ← Görselleştirme (Adım 4)
-```
-
-## 🎯 Öğrenme Hedefleri
-
-- Dağıtık depolama sistemlerini anlamak (HDFS vs MinIO)
-- Apache Spark ile toplu işleme uygulamak
-- Sütun tabanlı formatlarla çalışmak (Parquet/ORC)
-- Optimizasyon teknikleri uygulamak (Bloom Filter, Bitset)
-- NoSQL verisi depolamak ve sorgulamak (HBase)
-- Veri görselleştirmeleri oluşturmak
-
-## 📋 Ön Koşullar
-
-- Docker & Docker Compose
-- Temel Python, SQL ve Docker bilgisi
-
-## 🚀 Başlarken
-
-### Adım 0: Örnek Log Oluştur (Sağlandı)
-
-Gerçekçi uygulama logları üreten bir log üretici script sağladık.
-
-```bash
-# Bağımlılıkları yükle yada dev ortamına bağlan dev ortamı gerekli herşeye sahip
-scripts\connect_dev_env.ps1   # Windows PowerShell
-# veya
-./scripts/connect_dev_env.sh  # Linux/MacOS Terminal
-
-pip install -r requirements.txt
-
-# Logları üret
-python scripts/log_generator.py
-```
-
-Bu işlem, `logs/` dizininde her biri 500.000 log içeren 10 dosya (toplamda yaklaşık 5 milyon log) oluşturur. Kullanacağınız depolama sistemine göre toplam dosya sayısını ve boyutunu ayarlayabilirsiniz. Örneğin, 100 dosya oluşturmak isterseniz `log_generator.py` scriptinde ilgili parametreleri değiştirerek yine toplamda yaklaşık 5 milyon log üretebilirsiniz. Varsayılan sayı ile başlayabilirsiniz, arttırmak istersen daha sonra yapmanı tavsiye ederim.
-
-### Adım 1: Depolama Altyapını Seç ve Kur(SENİN GÖREVİN)
-
-Dağıtık depolama çözümü olarak **HDFS veya MinIO**'dan birini seçmelisin.
-
-### Depolama Sistemi Seçimi & Gerekçesi
-
-#### Seçenekler
-
-- **A: HDFS (Hadoop Dağıtık Dosya Sistemi)**
-- **B: MinIO (S3-Uyumlu Nesne Depolama)**
-
-
-**Örnek:**
-
-| Alan                      | Açıklama                                                                                 |
-|---------------------------|-----------------------------------------------------------------------------------------|
-| **Seçtiğim Depolama Sistemi** | HDFS                                                                                   |
-| **Gerekçem**              | Büyük veri iş yükleri için optimize edilmiş, ölçeklenebilir ve yaygın olarak kullanılıyor.|
-| **Kurulum Notları**       | Docker Compose ile kurulumda port çakışmasına dikkat ettim.|
-| **Erişilebilirlik Testi** | `docker exec namenode hdfs dfs -ls /logs` komutu ile (yada Namenode UI ile) dosyaların başarıyla yüklendiğini doğruladım.           |
-
-<!-- Kendi seçimini ve gerekçeni yukarıdaki tabloya eklemelisiniz. -->
-
-
-**Teslimat**: 
-1. Seçtiğin depolama sistem için Docker compose dosyası oluştur ve başlat
-2. Oluşturulan logları depolamaya yükle
-3. Dosyaların erişilebilir olduğunu doğrula
-4. Seçimini ve gerekçeni belgele
-
-### Adım 2: Apache Spark Analizi (SENİN GÖREVİN)
-
-Aşağıdaki analizleri PySpark ile uygula:
-
-1. **Performans Metrikleri**
-    - Her endpoint için ortalama yanıt süresi
-    - 95.yüzdelik yanıt süresi
-    - 99.yüzdelik yanıt süresi
-    - Servis bazında hata oranları
-    - Bölgeye göre istek dağılımı
-    - En çok istek yapan kullanıcılar ve IP'ler
-    - ...
-    - (Listeyi kendi analiz ihtiyaçlarına göre istediğin kadar uzatabilirsin.)
-
-2. **Veri Dönüşümü**
-   - JSON loglarını Parquet formata dönüştür
-   - JSON loglarını ORC formata dönüştür
-   - Dosya boyutlarını ve sorgu performansını karşılaştır
-
-3. **Optimizasyon Teknikleri**
-   - user_id aramaları için Bloom Filter uygula
-   - IP adresi filtreleme için Bitset oluştur
-   - Sorgu performansı iyileştirmelerini karşılaştır
-
-**Teslimat**:
-- Spark job scriptleri (`spark/analysis.py`, `spark/convert_formats.py`, `spark/optimization.py`)
-- Performans karşılaştırma raporu (`reports/REPORT.md`)
-- Optimize veri formatları raporu (`reports/REPORT.md` içerisine eklenmeli)
-
-### Adım 3: HBase Depolama (SENİN GÖREVİN)
-
-Analiz sonuçlarını HBase'e kaydetmek için:
-
-1. **Tablo Tasarımı**
-    - Kolay ve hızlı sorgulama için satır anahtarını iyi seç (ör: user_id, tarih)
-    - Kolon ailelerini belirle (ör: metrikler, hata oranları)
-
-2. **Veri Yükleme**
-    - Spark ile elde edilen analiz sonuçlarını HBase'e aktar
-    - Şema değişikliklerini yönet (gerekirse yeni kolon ekle)
-
-**Teslimat:**
-- HBase tablo şeması dosyası (`hbase/schema.py` veya `hbase/schema.yaml` olarak, kullandığınız formatı belirtin)
-- Veri yükleme scripti (`/hbase/load_data.py`)
-- Görselleştirme yapan dashboard scripti, Hbase'den işlenmiş verileri çekip grafiğe döken (`/hbase/view_results.py`)
-
-### Adım 4: Raporlama Dashboard'u (SENİN GÖREVİN)
-
-Sonuçları görselleştirmek için etkileşimli bir dashboard oluştur `Streamlit` kullanarak veya `Matplotlib`/`Seaborn` kullanarak statik görseller üret:
-
-1. **Gerekli Görselleştirmeler**
-   - Yanıt süresi trendleri
-   - Servis bazında hata oranı
-   - Coğrafi dağılım
-   - Trafiği en yüksek endpointler
-
-
-**Teslimat**:
-- Streamlit dashboard yada Matplotlib görselleri (`hbase/view_results.py`)
-
-## 📊 Değerlendirme Kriterleri
-
-| Bileşen | Puan | Açıklama |
-|-----------|--------|-------------|
-| Depolama Seçimi & Kurulum | 15 | Doğru kurulum ve gerekçe |
-| Spark Analizi | 30 | Tüm analizlerin doğru uygulanması |
-| Optimizasyon Teknikleri | 20 | Bloom Filter & Bitset uygulaması |
-| HBase Tasarımı | 10 | Doğru şema ve verimli sorgular |
-| Dashboard | 15 | Bilgilendirici |
-| Dokümantasyon && Rapor | 10 | Açık ve kapsamlı |
-| **Toplam** | **100** | |
-
-## 📁 Proje Yapısı
-
-```
-Bigdata-Lecture/
-├── README.md
-├── requirements.txt
-├── docker/
-│   ├── docker-compose-hdfs.yml         # SAĞLANDI
-│   ├── docker-compose-minio.yml        # SAĞLANDI
-│   ├── docker-compose-hbase.yml        # SAĞLANDI
-│   ├── docker-compose-dev.yml          # SAĞLANDI
-│   └── Dockerfile.dev                  # SAĞLANDI
-│
-├── scripts/
-│   ├── log_generator.py                # SAĞLANDI
-│   ├── connect_dev_env.ps1             # SAĞLANDI
-│   ├── connect_dev_env.sh              # SAĞLANDI
-│   └── upload_to_hdfs.py / upload_to_minio.py  # SENİN GÖREVİN - depolama seçimine bağlı
-│
-├── spark/
-│   ├── analysis.py                     # SENİN GÖREVİN
-│   ├── convert_formats.py              # SENİN GÖREVİN
-│   └── optimization.py                 # SENİN GÖREVİN
-│
-├── hbase/
-│   ├── schema.py / schema.yaml         # SENİN GÖREVİN
-│   ├── load_data.py                    # SENİN GÖREVİN
-│   └── view_results.py                 # SENİN GÖREVİN
-│
-├── reports/
-│   └── REPORT.md                       # SENİN GÖREVİN
-```
-
-## 🔧 Sağlanan Dosyalar
-
-Başlaman için aşağıdaki dosyalar sağlanmıştır:
-
-1. `scripts/log_generator.py` - Optimize log üretici
-2. `requirements.txt` - Python bağımlılıkları
-3. Klasör yapısı ve template dosyalar sağlandı
-4. Docker Compose dosyaları (HDFS/MinIO/HBase için)
-5. Docker ile Dev Ortamı Kurulum Scriptleri
-
-## 💡 İpuçları & En İyi Uygulamalar
-
-### Ödev Raporu
-
-Ödev raporunu `reports/REPORT.md` dosyasında oluşturmalısın. Örnek bir rapor bu dosyada sağlanmıştır; kendi analizlerini, bulgularını ve karşılaştırmalarını bu dosyayı düzenleyerek ekleyebilirsin. Ek kaynaklar, görseller veya grafikler eklemek istersen, ilgili dosyaları `reports/` klasörüne yerleştirebilirsin.
-
-### Depolama Seçimi İçin
-- Hangi sistemi neden seçtiğini kısaca yaz
-- Kurulum adımlarını ve yaşadığın sorunları açıkça belirt
-- Dosyaların depoya yüklendiğini nasıl test ettiğini yaz
-
-### Spark İşleri İçin
-- Kodunu küçük parçalara böl ve her adımı yorum satırıyla açıkla
-- Analiz sonuçlarını tablo veya grafik olarak kaydet
-- Hatalarla karşılaşırsan hata mesajını ve çözümünü yaz
-
-### HBase Tasarımı İçin
-- Satır anahtarını (ör: user_id, tarih) neden öyle seçtiğini yaz
-- Kolon ailelerini ve ne işe yaradıklarını açıkla
-- Veri yüklerken kullandığın adımları sırayla yaz
-
-### Dashboard İçin
-- Kullanıcıya hangi verileri gösterdiğini açıkça belirt
-- Kodun nasıl çalıştığını kısaca anlat (yorum satırları ekle)
-
-
-## 📚 Faydalı Kaynaklar
-
-- [Docker Resmi Dokümantasyonu](https://docs.docker.com/)
-- [Apache Spark Dokümantasyonu](https://spark.apache.org/docs/latest/)
-- [HBase Dokümantasyonu](https://hbase.apache.org/book.html)
-- [MinIO Dokümantasyonu](https://min.io/docs/)
-- [HDFS Mimarisi Rehberi](https://hadoop.apache.org/docs/current/hadoop-project-dist/hadoop-hdfs/HdfsDesign.html)
-- [Streamlit Dokümantasyonu](https://docs.streamlit.io/)
-- [Matplotlib Dokümantasyonu](https://matplotlib.org/stable/contents.html)
-
-## ❓ SSS
-
-**S: Hem HDFS hem MinIO kullanabilir miyim?**  
-C: Ödev için yalnızca bir depolama sistemini seçmelisin. Ancak, her iki sistemi de kurup karşılaştırırsan raporda bonus puan alabilirsin. İkisini aynı anda çalıştırmak port çakışmalarına yol açabilir; bu nedenle birini durdurup diğerini başlatabilirsin.
-
-**S: Her şeyi kendi bilgisayarımda çalıştıramazsam ne olur?**  
-C: Bulut kaynaklarını kullan (GitHub Codespaces kullanabilirsin) veya veri boyutunu küçült.
-
-**S: Farklı görselleştirme araçları kullanabilir miyim?**  
-C: Evet, ancak basitlik için Streamlit veya Matplotlib önerilir.
-
-**S: Nasıl teslim edeceğim?**  
-C: Github Classroom üzerinden teslim et (oluşturduğun takıma arkadaşlarının da katıldığına emin ol).
-
-## 🏆 Bonus Puanlar
-
-- Ekstra analizler ekle - **+10 puan**
-- Hem HDFS hem MinIO ile karşılaştırma - **+10 puan**
-- Gelişmiş Dashboard özellikleri - **+10 puan**
-- Sizin aklınıza gelen diğer iyileştirmeleri ekleyin ve raporlayın - **+∞ puan**
-
-## 📅 Son Teslim Tarihi
-
-**Teslim Tarihi**: [İLAN EDİLECEK]
-
-## 👥 Takım Bilgisi
-
-- **Takım Büyüklüğü**: 4 öğrenci
-- **İşbirliği**: Sürüm kontrolü için GitHub kullanın
-- **İletişim**: Tasarım kararlarınızı belgeleyin
-
-## 📧 Destek
-
-Sorularınız varsa:
-1. SSS bölümünü kontrol edin
-2. Sağlanan dokümantasyonu inceleyin
-3. Ödev ile ilgili sorularınızı ve yaşadığınız sorunları bu repoda issue olarak açın eğitmenler yada öğrenciler birbirine yardımcı olabilir:
-    - [Repo](https://github.com/IsmailTosunTnyl/Bigdata-Lecture-Project/issues)
-4. Eğitmene ulaşın: 
-    - [İsmail Tosun - LinkedIn](https://www.linkedin.com/in/ismailtosundev)
-    - [İsmail Tosun - Email](mailto:ismailtosuntny@gmail.com)
+Bu dosya, ödevinizin raporunu oluşturmanız için bir şablondur. Aşağıdaki başlıkları doldurarak kendi bulgularınızı, karşılaştırmalarınızı ve analizlerinizi ekleyin.
 
 ---
 
-**Başarılar! 🚀**
+## 1. Depolama Sistemi Seçimi
 
-Unutmayın: Amaç sadece görevleri tamamlamak değil, tüm veri boru hattını anlamaktır. Öğrenmeye odaklanın!
+| Alan                          |  Açıklama                                                                                                  
+--------------------------------|---------------------------------------------------------------------------------------------------------------------------------------|
+| **Seçtiğim Depolama Sistemi** | HDFS (Hadoop Distributed File System)                                                                                            |
+| **Gerekçem**                  | Büyük hacimli log veriler (5 milyon kayıt) dağıtık ortamda güvenli ve ölçeklenebilir şekilde saklanılabiliyor. Apache Spark ile doğal entegrasyonu sayesinde analitik sorgular yüksek performansla çalıştırılabiliyor.                                                                    |
+| **Kurulum Notları**           | Bir sorun yaşanmamıştır. |
+| **Erişilebilirlik Testi**     | Hem docker exec namenode hdfs dfs -ls /logs/raw komutu ile hem de Namenode UI ile dosyaların başarıyla yüklendiğini doğruladım.   
+
+
+
+| Alan                          | Açıklama
+--------------------------------|---------------------------------------------------------------------------------------------------------------------------------------|
+| **Seçtiğim Depolama Sistemi** | MinIO                                       |
+| **Gerekçem**                  | Veriler S3 uyumlu, hafif ve yüksek performanslı bir ortamda saklanabiliyor. Container tabanlı ortamlara uyumlu ve Parquet/ORC gibi sütun tabanlı dosya formatlarını doğrudan destekliyor.                                             |
+| **Kurulum Notları**           | Bir sorun yaşanmamıştır. HDFS zaten docker compose -f docker-compose-hdfs.yml stop komutu ile önceden durdurulup MinIO kurulumu yapılmıştır. Çakışma olsaydı bile yine bu komutu çalıştırarak çözüm bulurdum. |
+| **Erişilebilirlik Testi**     | docker exec minio-client1 mc ls myminio komutu ile dosyaların başarıyla yüklendiğini doğruladım. Ayrıca docker exec minio-client1 mc stat myminio/logs/logs_***.json (logs_000.json, logs_001.json gibi) şeklinde komutlar yazarak nesnelerin bazı bilgileri de görüntüledim.                                                      |
+
+
+## 2. Spark Analiz Sonuçları
+
+
+
+Endpoint Bazında Yanıt Süresi & Hata Oranı Tablosu
+
+| Endpoint       | İstek Sayısı | Ortalama Yanıt Süresi (ms) | Median (50%) | 95. Yüzdelik (ms) | 99. Yüzdelik (ms) | Min (ms) | Max (ms) | Hata Oranı |
+|----------------|--------------|----------------------------|--------------|-------------------|-------------------|----------|----------|------------|
+|   /login       |    2,250,531 |                   163.44   |          155 |               277 |               295 |       50 |      299 |    %7.74   |
+|   /checkout    |    1,249,082 |                   396.00   |          348 |               713 |               979 |      200 |     1499 |    %7.76   |
+|   /cart        |      750,327 |                   213.88   |          199 |               363 |               392 |       80 |      399 |    %7.77   |
+|   /pay         |      599,878 |                   496.99   |          448 |               816 |              1097 |      306 |     2985 |    %7.82   |
+|   /inventory   |      150,182 |                   296.02   |          247 |               613 |               887 |      107 |     2477 |    %7.82   |
+
+Servis Bazında Hata Oranı Tablosu
+
+| Servis                | Toplam İstek | Hata Sayısı | Hata Oranı | Uyarı Sayısı | Uyarı Oranı |
+|-----------------------|--------------|-------------|------------|--------------|-------------|
+|   order-service       |    1,249,192 |      99,859 |    %7.99   |      249,209 |    %19.94   |
+|   auth-service        |    1,251,388 |      63,039 |    %5.03   |      188,067 |    %15.03   |
+|   payment-service     |    1,249,698 |     187,806 |   %15.02   |      311,876 |    %24.95   |
+|   inventory-service   |    1,249,722 |      37,470 |    %2.99   |      124,278 |     %9.94   |
+
+Bölgeye Göre Trafik Dağılımı Tablosu
+
+| Bölge          | İstek Sayısı | Ortalama Yanıt Süresi (ms) |
+|----------------|--------------|----------------------------|
+|   us-east      | 1,249,955    | 273.11                     |
+|   eu-central   | 3,000,474    | 273.11                     |
+|   ap-south     | 749,571      | 273.14                     |
+
+En Çok İstek Yapan Kullanıcılar Tablosu
+
+| Kullanıcı ID | İstek Sayısı |
+|--------------| -------------|
+| 38           | 50,401       |
+| 33           | 50,311       |
+| 35           | 50,282       |
+| 48           | 50,239       |
+| 30           | 50,225       |
+| 11           | 50,212       |
+| 32           | 50,206       |
+| 49           | 50,176       |
+| 17           | 50,138       |
+| 3            | 50,128       |
+| 37           | 50,102       |
+| 16           | 50,101       |
+| 8            | 50,098       |
+| 29           | 50,098       |
+| 1            | 50,094       |
+| 44           | 50,085       |
+| 20           | 50,064       |
+| 19           | 50,062       |
+| 6            | 50,035       |
+| 43           | 50,017       |
+
+En Çok İstek Yapan IP Adresleri Tablosu
+
+| IP Adresi    | İstek Sayısı | Benzersiz Kullanıcı |
+|--------------|--------------|---------------------|
+| 192.168.1.6  | 200,837      | 1000                |
+| 192.168.1.4  | 200,758      | 1000                |
+| 192.168.1.1  | 200,189      | 1000                |
+| 192.168.1.10 | 200,133      | 1000                |
+| 192.168.1.9  | 200,133      | 1000                |
+| 192.168.1.3  | 200,100      | 1000                |
+| 192.168.1.7  | 200,090      | 1000                |
+| 192.168.1.8  | 199,552      | 1000                |
+| 192.168.1.5  | 199,507      | 1000                |
+| 192.168.1.2  | 198,737      | 1000                |
+| 192.168.1.18 | 44,228       | 1000                |
+| 192.168.1.26 | 44,202       | 1000                |
+| 192.168.1.34 | 44,186       | 1000                |
+| 192.168.1.12 | 44,111       | 1000                |
+| 192.168.1.28 | 44,008       | 1000                |
+| 192.168.1.35 | 44,000       | 1000                |
+| 192.168.1.48 | 43,936       | 1000                |
+| 192.168.1.47 | 43,929       | 1000                |
+| 192.168.1.23 | 43,898       | 1000                |
+| 192.168.1.46 | 43,881       | 1000                |
+
+
 
 
 
 ---
 
-## 🔢 Proje Adımları (Özet)
+## 3. Format Karşılaştırması
 
-### 1. Geliştirme Ortamını Başlat
-- Tüm Python scriptlerini dev ortamında çalıştırmalısın. Gerekli bağımlılıklar orada yüklü.
-- Docker Compose dosyalarını **host makinede** başlatacaksın, dev ortamında değil!
-- Dev ortamına bağlanınca özel bir prompt göreceksin:
-    ```bash
-    [DEV-ORTAM] user@hostname:/workspace#
-    ```
-- Bağlanmak için:
-    - **Windows PowerShell:**
-        ```powershell
-        scripts\start_dev_env.ps1
-        ```
-    - **Linux/MacOS Terminal:**
-        ```bash
-        ./scripts/start_dev_env.sh
-        ```
+| Format   | Dosya Boyutu|          Sorgu Süresi                    |        Açıklama                                                     |
+|----------|-------------|------------------------------------------|---------------------------------------------------------------------|
+| JSON     | 1.19 GB     | 3.46 sn (HDFS) / 6.75 sn (MinIO)         | Satır bazlı yapı, sıkıştırma yok                                    |
+| Parquet  | 58 MB       | 0.13 sn (HDFS) / 0.21 sn (MinIO)         | Kolon bazlı sıkıştırma,dictionary encoding, seçmeli okuma           |
+| ORC      | 50 MB       | 0.12 sn (HDFS) / 0.18 sn (MinIO)         | Kolon bazlı, bloom filter, en hızlı okuma                           |
 
-### 2. Logları Oluştur (Log Generator)
-- Dev ortamında çalıştır:
-    ```bash
-    python scripts/log_generator.py
-    ```
+- Hangi formatın neden daha verimli olduğunu açıklayın.
+ -> Parquet ve ORC, Json'daki gibi satır bazlı değil de sütun bazlı arama yapıyor ve gereksiz sütun bloklarını atlıyor bu sayede Json a göre daha hızlıdır. Metadata sayesinde işine yaramayan kolonları gezmekten kurtuluyor.
 
-### 3. Depolama Sistemini Seç ve Başlat (HDFS veya MinIO)
-- Host makinede başlat:
-    ```bash
-    # HDFS için
-    docker-compose -f docker/docker-compose-hdfs.yml up -d
-    # MinIO için
-    docker-compose -f docker/docker-compose-minio.yml up -d
-    ```
+  -> Parquet: örneğin tekrar eden 10 farklı istatistik değeri varsa dictionary enoding diye bir yöntemle bu 10 değeri sözlüğe yazıyor. Milyonlarca satırda uzun uzun tüm verileri değil de sadece sözlükteki kısacık kodları saklıyor. Veri boyutunu inanılmaz küçültüyor. Bu da çok verimli hale getiriyor.
 
-### 4. Logları Depolama Sistemine Yükle
-- Dev ortamında çalıştır:
-    ```bash
-    python scripts/upload_to_storage.py
-    ```
+  -> ORC: Önce şerit seviyesindeki istatistiklere bakarak alakasız şeritleri toptan atlıyor. Sonra okuması gereken şeritin içine girdiğinde dahili satır indeksini kullanarak o şeridin içindeki onbinlerce satırlık küçük blokları da atlıyor. Bu şekilde iki aşamalı eleme yapıyor ve elde ettiğim sorgu süresine de bakacak olursak ORC daha verimli görünüyor.
 
-### 5. Spark Analizlerini Çalıştır
-- Dev ortamında çalıştır:
-    ```bash
-    # Veri formatlarını dönüştür ve dosya boyutlarını karşılaştır
-    python spark/convert_formats.py
-    # Analizleri çalıştır (raw log veya parquet/orc dosyası ile)
-    python spark/analysis.py
-    python spark/optimization.py
-    ```
+- Sıkıştırma ve bölümleme etkisini belirtin.
+ -> Bu projede Parquet ve ORC formatları Snappy sıkıştırma ile yazılmıştır. Snappy hızlı sıkıştırma sağlar ve özellikle analitik sorgular için en verimli codec’lerden biridir.
+---
 
-### 6. Analiz Sonuçlarını HBase'e Yükle
-- Dev ortamında çalıştır:
-    ```bash
-    python hbase/load_data.py
-    ```
+## 4. Optimizasyon Sonuçları
 
-### 7. Dashboard'u Çalıştır ve Sonuçları Görselleştir
-- Dev ortamında çalıştır:
-    ```bash
-    streamlit run hbase/view_results.py --server.address 0.0.0.0 --server.port 8501
-    ```
+| Sorgu Tipi           | Süre (sn)  | Bellek Kullanımı | Yanlış Pozitif Oranı                                           |
+|----------------------|------------|------------------|----------------------------------------------------------------|
+|   Standart Sorgu     |   0.3244   |         -        |                      -                                         |
+|   Bloom Filter ile   |   0.4116   |   122.07 KB      |     0.00%                                                      |
+|   Bitset ile         |   0.5833   |   0.25 KB        |     0.00% *(ama farklı subnet nedeniyle 1 uyumsuzluk görüldü)* |
+
+-Bloom Filter
+5 milyon log içinde 1000 farklı user_id olduğu için bu yapı çok verimli oldu.
+
+Bloom Filter 122 KB bellek kullandı.
+
+1000 kullanıcıyı ekledi ve yanlış pozitif oranı 0% olarak gerçekleşti.
+
+Ancak bu veri setinde Spark’ın kendi filtresi zaten çok hızlı olduğu için
+Bloom Filter klasik filtreleme hızını geçemedi (0.79x speedup).
+
+
+🔍 BLOOM FILTER OPTİMİZASYONU
+
+1. Bloom Filter oluşturuluyor ve user_id'ler ekleniyor...
+   
+➡ Toplam farklı user_id sayısı      : 1000
+
+➡ Bloom Filter oluşturma süresi    : 1.6722 sn
+
+➡ Bloom Filter bit boyutu         : 1,000,000 bit (~122.07 KB)
+
+➡ Set edilen bit sayısı           : 2,996
+
+➡ Doldurma oranı (fill_ratio)     : 0.30%
+
+3. Bloom Filter üyelik testleri...
+   
+user_id=    1 -> Bloom: True , Gerçek: True   [✅ Doğru Pozitif]
+
+user_id=    5 -> Bloom: True , Gerçek: True   [✅ Doğru Pozitif]
+
+user_id=   10 -> Bloom: True , Gerçek: True   [✅ Doğru Pozitif]
+
+user_id=   25 -> Bloom: True , Gerçek: True   [✅ Doğru Pozitif]
+
+user_id=   50 -> Bloom: True , Gerçek: True   [✅ Doğru Pozitif]
+
+user_id=  100 -> Bloom: True , Gerçek: True   [✅ Doğru Pozitif]
+
+user_id=  200 -> Bloom: True , Gerçek: True   [✅ Doğru Pozitif]
+
+user_id=  500 -> Bloom: True , Gerçek: True   [✅ Doğru Pozitif]
+
+user_id=  999 -> Bloom: True , Gerçek: True   [✅ Doğru Pozitif]
+
+user_id= 9999 -> Bloom: False, Gerçek: False  [✅ Doğru Negatif]
+
+user_id=10000 -> Bloom: False, Gerçek: False  [✅ Doğru Negatif]
+
+user_id=50000 -> Bloom: False, Gerçek: False  [✅ Doğru Negatif]
+
+➡ Yanlış Pozitif Sayısı     : 0
+➡ Yanlış Pozitif Oranı (≈) : 0.00%
+
+3. Performans Karşılaştırması: Standart Sorgu vs Bloom Filter Destekli Sorgu
+   
+➡ Standart Sorgu Süresi           : 0.3244 sn (count=267381)
+
+➡ Bloom Filter Destekli Sorgu     : 0.4116 sn (count=267381)
+
+➡ Hızlanma Oranı (speedup)        : 0.79x
+
+
+-Bitset
+IP adresi filtrelemesinde Bitset çok daha etkili çalıştı:
+
+Sadece 0.25 KB bellek kullandı
+
+200 IP’yi anında işaretledi
+
+Sorgu süresini 0.7916 sn -> 0.5833 sn seviyesine düşürdü
+
+1.36x hızlanma elde edildi
+
+Bitset yapısında yanlış pozitif/negatif olmaz ancak:
+Veri setindeki bazı IP adresleri 192.168.1.xxx dışında olduğu için 1 yanlış eşleşme görüldü.
+
+
+🎯 BITSET OPTİMİZASYONU
+
+1. IP Bitset oluşturuluyor ve IP'ler ekleniyor...
+   
+➡ Toplam farklı IP sayısı          : 200
+
+➡ Bitset oluşturma süresi         : 0.5081 sn
+
+➡ Slot sayısı (0-255)             : 256
+
+➡ Kayıtlı IP sayısı               : 200
+
+➡ Tahmini bellek kullanımı        : 256 byte (~0.25 KB)
+
+3. Bitset üyelik testleri...
+ip=192.168.1.1     -> Bitset: True , Gerçek: True  ✅
+
+ip=192.168.1.5     -> Bitset: True , Gerçek: True  ✅
+
+ip=192.168.1.10    -> Bitset: True , Gerçek: True  ✅
+
+ip=192.168.1.100   -> Bitset: True , Gerçek: True  ✅
+
+ip=192.168.1.200   -> Bitset: True , Gerçek: True  ✅
+
+ip=10.0.0.1        -> Bitset: True , Gerçek: False ❌ (Tutarsız!)
+
+4. Performans Karşılaştırması: Standart Filtre vs Bitset Destekli Sorgu
+   
+➡ Standart Filtre Süresi          : 0.7916 sn
+
+➡ Bitset Destekli Filtre Süresi   : 0.5833 sn
+
+➡ Hızlanma Oranı (speedup)        : 1.36x
+
+
+Join Optimizasyonu
+
+| Join Tipi      | Süre (sn)  |
+|----------------|------------|
+| Normal Join    |   2.0434   |
+| Broadcast Join |   0.6583   |
+
+Normal Join -> 2.0434 sn
+
+Broadcast Join -> 0.6583 sn
+
+ 3.10x hızlanma gerçekleşti.
+
+Spark, küçük tabloyu tüm nod’lara dağıtarak shuffle maliyetini ortadan kaldırdı.
+
+
+📡 BROADCAST JOIN OPTİMİZASYONU
+
+1. Servis Metadata Lookup Tablosu oluşturuluyor...
+   
+| service           | description           |
+|-------------------|-----------------------|
+| auth-service      | Authentication & Login|
+| order-service     | Order Management      |
+| payment-service   | Payment Gateway       |
+| inventory-service | Stock & Inventory     |
+
+
+2. Normal Join (Broadcast YOK)...
+➡ Normal Join Süresi              : 2.0434 sn (count=5000000)
+
+3. Broadcast Join (Küçük tablo broadcast ediliyor)...
+➡ Broadcast Join Süresi           : 0.6583 sn (count=5000000)
+
+4. Performans Karşılaştırması:
+➡ Hızlanma Oranı (speedup)        : 3.10x
+
+⏱️  Toplam Çalışma Süresi: 27.94 saniye
+
+
+
+📊 ÖZET TABLO İÇİN METRİKLER
+
+Standart user_id sorgu süresi      : 0.3244 sn
+
+Bloom Filter ile user_id sorgusu   : 0.4116 sn
+
+Bloom Yanlış Pozitif Oranı (≈)     : 0.00%
+
+Bloom Bellek Kullanımı (≈)         : 122.07 KB
+
+
+Standart IP filtre süresi          : 0.7916 sn
+
+Bitset ile IP filtre süresi        : 0.5833 sn
+
+Bitset Bellek Kullanımı (≈)        : 0.2500 KB
+
+Normal Join Süresi                 : 2.0434 sn
+
+Broadcast Join Süresi              : 0.6583 sn
+
+---
+
+## 5. HBase Tablo Tasarımı
+
+- Satır anahtarı yapısı ve kolon aileleri hakkında kısa açıklama:
+
+Tasarımımız, Spark'tan gelen analiz sonuçlarını sorgu verimliliğini artırmak amacıyla boyutlara göre ayırır.
+Satır Anahtarı  Amacı: En kritik sorgu boyutuna (Endpoint, Servis, Saat veya Kullanıcı ID) göre belirlenir. HBase'in ilgili verileri disk üzerinde sıralı tutmasını sağlayarak hızlı okuma (Point Reads) işlemlerini optimize eder.
+
+1. response_metrics Tablosu:
+Row Key: endpoint (Örn: endpoint_00001)
+Amaç: "Hangi endpoint yavaş çalışıyor?" veya "Endpoint 1'in performansı nasıl?" sorusuna anında cevap vermek.
+Mantık: Biz bu tabloda her endpoint için tek bir özet satırı tutuyoruz. Anahtar olarak endpoint adını (veya ID'sini) verdiğimizde, Spark veya API get('endpoint_00001') diyerek mili saniyeler içinde o veriyi çekebilir.
+
+2. service_errors Tablosu:
+Row Key: service (Örn: auth-service, payment-service)
+Amaç: Servis bazlı sağlık durumunu görmek.
+Mantık: Bir dashboard yaptığını düşünelim; "Auth servisi çöküyor mu?" diye bakılır. Anahtar direkt servis adı olduğu için, HBase milyonlarca satırın arasından auth-service ismini eliyle koymuş gibi bulur. İsimler (String) burada doğal bir benzersiz kimliktir.
+
+3. region_traffic Tablosu:
+Row Key: region (Örn: us-east, eu-west)
+Amaç: Coğrafi analiz yapmak.
+Mantık: Veriler Spark tarafında zaten bölgeye göre gruplandı (aggregate edildi). HBase'e yazarken her bölge için tek bir satır yazıyoruz. "Amerika bölgesinin verisini getir" dediğimizde get('us-east') komutuyla doğrudan o satıra ulaşırız.
+
+4. hourly_traffic Tablosu:
+Row Key: hour (Örn: hour_00, hour_14)
+Amaç: Zaman serisi analizi yapmak ve grafiği sırayla çizdirmek.
+Sıralama Avantajı: HBase veriyi anahtara göre sıralı tutar. hour_00, hour_01, hour_02... şeklinde anahtar verirsek, veriyi çekerken saatleri karışık değil, kronolojik sırayla alırız. Bu da çizgi grafiği çizerken işimizi çok kolaylaştırır.
+Not: Ham veride sadece saat kullanmak "Hotspotting" (tek sunucuya yük binmesi) yapar ama biz burada özetlenmiş (aggregate) veri tuttuğumuz için (günde sadece 24 satır), bu anahtar en performanslı ve okunaklı yöntemdir.
+
+5. top_users Tablosu:
+Row Key: user_id (Örn: user_105, user_999)
+Amaç: Belirli bir kullanıcının aktivitesini bulmak.
+Mantık: Kullanıcı ID'leri benzersizdir (Unique). Eğer "En çok istek atan kullanıcılar kim?" listesini Spark'ta hazırlayıp buraya yazarsak, anahtarın User ID olması, ileride "User 105 ne yapmış?" diye sorguladığımızda nokta atışı yapmamızı sağlar.
+
+Kolon Aileleri  Amacı: Birbiriyle ilişkili sütun gruplarını ayırarak disk yerleşimini düzenler ve okuma maliyetini düşürür.
+1. Tablo: response_metrics
+Kolon Ailesi: metrics
+İçindeki Veriler: request_count, avg_response_time, median, p95, p99.
+Ne İşe Yarıyor: Bu aile, Performans Ölçümlerini bir arada tutar.
+
+2. Tablo: service_errors
+Kolon Ailesi: stats (İstatistikler)
+İçindeki Veriler: total_requests, error_count, warn_count, oranlar.
+Ne İşe Yarıyor: Bu aile, Sağlık Durumu İstatistiklerini saklar.
+
+3. Tablo: region_traffic
+Kolon Ailesi: traffic
+İçindeki Veriler: request_count, avg_response_time (Bölge bazlı).
+Ne İşe Yarıyor: Bu aile, Coğrafi Yük Bilgisini tutar.
+
+4. Tablo: hourly_traffic
+Kolon Ailesi: traffic
+İçindeki Veriler: request_count, avg_response_time (Saat bazlı).
+Ne İşe Yarıyor: Bu aile, Zaman Serisi (Time-Series) Akışını tutar.
+
+5. Tablo: top_users
+Kolon Ailesi: user
+İçindeki Veriler: request_count, user_id.
+Ne İşe Yarıyor: Bu aile, Kullanıcı Profil/Aktivite Verisini saklar.
+
+- Veri yükleme adımları:
+Veri yükleme işlemi (hbase/load_data.py), HDFS'teki (Dağıtık Dosya Sistemi) işlenmiş Spark sonuçlarını alıp HBase tablolarına toplu olarak aktarır.
+
+1.Bağlantı Kurulumu: hbase konteynerine HappyBase üzerinden bağlantı kurulur.
+
+2.Şema Yönetimi: Gerekli 5 tablo, harici hbase/schema.py dosyasında tanımlanan CF'ler ile oluşturulur (varsa silinir).
+
+3.Veri Transferi: Spark, HDFS'teki /analytics/results/ dizininden Parquet formatındaki büyük hacimli analiz sonuçlarını okur.
+
+4.Toplu Yükleme (Batch Put): Veriler, performans için optimize edilmiş Row Key formatına dönüştürülür ve HappyBase'in table.batch().put() fonksiyonu kullanılarak tek bir ağ isteği ile toplu halde HBase'e yazılır. Bu, yüksek hacimli veri transferinde performansı kritik ölçüde artırır.
+
+- Sorgu örnekleri:
+
+| Amaçlanan Sorgu                                      | Kullanılacak Tablo | Row Key Stratejisi                 | Örnek HappyBase Sorgusu (Mantıksal) |
+|------------------------------------------------------|--------------------|------------------------------------|-------------------------------------|
+| Belirli bir Endpoint'in P95 yanıt süresini alma.     | response\_metrics  | Tam Row Key Eşleşmesi              | `table.row(b'endpoint_00002', columns=[b'metrics:p95_response_time'])` |
+| Hata oranı en yüksek servisin metriklerini çekme.    | service\_errors    | Tam Row Key Eşleşmesi (Servis Adı) | `table.row(b'order-service', columns=[b'stats:error_rate'])` |
+| Belirli bir saat aralığındaki tüm trafiği listeleme. | hourly\_traffic    | Sıralı Tarama                      | `table.scan(row_start=b'hour_14', row_stop=b'hour_16')` |
+
+
+
+## 6. Dashboard ve Görselleştirme
+
+- Hangi grafikler ve görselleştirmeler kullandınız?
+Projenin görselleştirme aşamasında  Streamlit kütüphanesi ve Plotly grafik motoru kullanılmıştır. Veriler HBase'den anlık olarak çekilerek aşağıdaki grafik türleri ile sunulmuştur:
+
+Metrik Kartları : Genel bakış sayfasında toplam istek sayısı, toplam hata, ortalama hata oranı ve benzersiz bölge sayısı gibi kritik özet bilgileri göstermek için kullanıldı.
+
+Pasta Grafik : Trafiğin coğrafi bölgelere  dağılımı, toplam hata dağılımı,bölgeye göre istek sayısını oransal olarak göstermek için kullanıldı.
+
+Çubuk Grafik :Servislerin  hata oranlarını ve bölge bazlı ortalama gecikme karşılaştırmak ve en çok istek alan endpoint'leri  hacimlerine göre sıralamak için kullanıldı.
+
+Veri Tabloları: Analiz sonuçlarının sayısal detaylarını ve ham verileri incelemek için etkileşimli tablolar kullanıldı.
+
+- Dashboard'un ekran görüntüsünü ekleyin (`reports/` klasörüne görsel ekleyin ve buraya referans verin)
+**1. Genel Bakış:**
+![Genel Bakış](dashboard_genelBakıs%20%20.jpg)
+
+**2. Yanıt Süresi Analizleri:**
+![Ortalama Yanıt Süresi](dashboard_OrtalamaYanıtSüresijpg.jpg)
+![P95 vs P99 Karşılaştırması](dashboard_p95vsp99.jpg)
+![  Veri Tablosu](dashboard_EnYogunVeriT.jpg)
+![  En Yoğun Endpointler](dashboard_EnYogunEndp.jpg)
+
+**3. Hata Analizleri:**
+![Servis Hata Oranları](dashboard_ServisHataOranları.jpg)
+![Toplam Hata Dağılımı](dashboard_toplamHataDagılımı(1).jpg)
+
+**4. Trafik ve Kullanıcı Analizleri:**
+![Bölgesel Trafik Dağılımı](dashboard_BolgeselTrafikjpg.jpg)
+![Saatlik İstek Sayısı](dashboard_SaatlikİstekSayısı.jpg)
+![En Çok İstek Yapan Kullanıcılar](dashboard_EnCokİstekYapan.jpg)
+![En Çok İstek Yapan Kullanıcılar Veri Tablosu](dashboard_EnCokİstekKullanıcıVeri.jpg)
+
+**5. Ham Veri:**
+![Ham Veri İnceleyici](dashboard_HamVeri.jpg)
+
+
+- Dashboardda sunduğunuz filtreleme ve dışa aktarma özelliklerini açıklayın
+Navigasyon ve Görünüm Filtreleme: Sol menüde yer alan Radio Button yapısı sayesinde kullanıcılar "Genel Bakış", "Yanıt Süreleri", "Hatalar" gibi farklı analiz boyutları arasında hızlıca geçiş yapabilir. Her sayfa sadece ilgili veriyi HBase'den çeker.
+
+Veri Yenileme : Veriyi Yenile butonu, Streamlit'in  cache temizleyerek HBase'den en güncel verilerin tekrar çekilmesini sağlar. Bu sayede yeni loglar işlendiğinde dashboard anında güncellenebilir.
+
+Ham Veri İnceleme ve Dışa Aktarma : "Ham Veri" sekmesinde kullanıcılar incelemek istedikleri HBase tablosunu  açılır menüden seçebilirler. Yüklenen veriler, tablonun altında beliren "CSV Olarak İndir" butonu sayesinde lokal bilgisayara raporlama amacıyla indirilebilir.
+
+---
+
+## 7. Karşılaşılan Sorunlar ve Çözümler
+
+- Kurulumda, kodda veya analizde yaşadığınız teknik sorunlar (varsa)
+Sorun1: HBase tabloları henüz doluyken Dashboard açıldığında AttributeError: 'NoneType' hatası alındı.
+
+Sorun2: Veri yükleme aşamasında java.net.UnknownHostException: namenode hatası alındı.
+
+Sorun3:
+MinIO ve HDFS servisleri aynı anda çalıştırılırken Docker üzerinde 9000 port çakışması yaşandı ve MinIO servisi başlatılamadı.
+
+Sorun4:
+Spark üzerinden HDFS’e erişilmeye çalışıldığında java.net.UnknownHostException: namenode hatası alındı.
+
+
+- Nasıl çözdüğünüzü ve öğrendiklerinizi yazın
+  
+Çözüm1: Veri çekme fonksiyonlarına try-except blokları eklendi. Veri yoksa hata vermek yerine boş bir DataFrame döndürülmesi sağlanarak Dashboard'un çökmesi engellendi
+
+Çözüm2:  Python scriptinin çalıştığı ortamın, HDFS konteynerine  ağ üzerinden erişemediği tespit edildi.Docker Compose ile namenode, datanode yeniden başlatıldı ve ağ bağlantısı doğrulandıktan sonra işlem tekrarlandı.
+
+Çözüm3:
+9000 portunun HDFS NameNode tarafından kullanıldığı tespit edildi. MinIO için farklı bir port atanarak port çakışması giderildi ve Spark–MinIO bağlantı ayarları güncellendi.
+
+Çözüm4:
+Spark ortamının HDFS servislerinin bulunduğu Docker ağına dahil olmadığı belirlendi. Docker Compose ile namenode ve datanode servisleri yeniden başlatıldı, ağ bağlantıları doğrulandıktan sonra Spark HDFS’e başarıyla bağlandı.
+
+---
+
+
+
+---
 
