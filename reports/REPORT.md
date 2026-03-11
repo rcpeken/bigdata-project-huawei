@@ -1,11 +1,11 @@
 
-## Takım Adı:   <!-- Data-X -->
+## Takım Adı:    Data-X 
 
 ### Takım Üyeleri
-- <!-- Recep EKEN -->
-- <!-- Tuğçe ÇATAK -->
-- <!-- Şevval KESKİN -->
-- <!-- Özlem ÖZEN -->
+-  Recep EKEN 
+-  Tuğçe ÇATAK 
+-  Şevval KESKİN 
+-  Özlem ÖZEN 
 
 # Performans ve Analiz Raporu
 
@@ -249,14 +249,13 @@ Spark, küçük tabloyu tüm nod’lara dağıtarak shuffle maliyetini ortadan k
 ============================================================
 
 1. Servis Metadata Lookup Tablosu oluşturuluyor...
-+-----------------+----------------------+
+
 |service          |description           |
-+-----------------+----------------------+
+|-----------------|----------------------|
 |auth-service     |Authentication & Login|
 |order-service    |Order Management      |
 |payment-service  |Payment Gateway       |
 |inventory-service|Stock & Inventory     |
-+-----------------+----------------------+
 
 
 2. Normal Join (Broadcast YOK)...
@@ -271,9 +270,7 @@ Spark, küçük tabloyu tüm nod’lara dağıtarak shuffle maliyetini ortadan k
 ⏱️  Toplam Çalışma Süresi: 27.94 saniye
 
 
-============================================================
 📊 ÖZET TABLO İÇİN METRİKLER
-============================================================
 Standart user_id sorgu süresi      : 0.3244 sn
 Bloom Filter ile user_id sorgusu   : 0.4116 sn
 Bloom Yanlış Pozitif Oranı (≈)     : 0.00%
